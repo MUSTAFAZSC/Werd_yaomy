@@ -84,6 +84,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     <button type="button" class="pill text" id="quranBtn" hidden>القرآن الكريم</button>
     <button type="button" class="pill" id="theme" aria-label="الوضع الليلي والنهاري"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
   </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="pill" id="rankBtn" aria-label="التصنيف" hidden><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></div>
   <h1 id="title">وِرْدٌ يَوْمِيٌّ</h1>
   <p id="demo" class="note" hidden>وَضْعُ التَّجْرِبَةِ: التَّقَدُّمُ مَحْفُوظٌ عَلَى هَذَا الجِهَازِ فَقَطْ.</p>
   <p id="msg" class="note" role="alert" hidden></p>
@@ -130,6 +131,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     <div id="results"></div>
   </section>
 
+  <section id="v-rank" class="view" hidden><div id="rank"></div></section>
   <section id="v-plan" class="view" hidden>
     <form id="setupForm">
       <div id="plans"></div>
@@ -142,8 +144,10 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
   </section>
 
   <section id="v-settings" class="view" hidden>
-    <form class="card" id="profileForm">
-      <input id="pName" placeholder="الاسم" autocomplete="name" maxlength="60">
+    <button type="button" class="btn soft" id="editAcc">حسابي (تعديل بياناتي)</button>
+    <form class="card" id="profileForm" hidden>
+      <input id="pFirst" placeholder="الاسم الأول" maxlength="25" required>
+      <input id="pLast" placeholder="الاسم الأخير" maxlength="25" required>
       <input id="pPhone" type="tel" placeholder="رقم التليفون">
       <input id="pEmail" type="email" placeholder="الإيميل للتواصل">
       <input id="pGov" placeholder="المحافظة">
@@ -205,7 +209,11 @@ async function load() {
   return JSON.parse(localStorage.getItem('werd:' + user.uid) || 'null');
 }
 async function save() {
-  if (CLOUD) return db.collection('users').doc(user.uid).set(data, {merge:true});
+  if (CLOUD) {
+    await db.collection('users').doc(user.uid).set(data, {merge:true});
+    if (data.profile?.first) db.collection('board').doc(user.uid).set({name:data.profile.name, pts:score().pts}).catch(() => {});
+    return;
+  }
   localStorage.setItem('werd:' + user.uid, JSON.stringify(data));
 }
 
@@ -253,13 +261,14 @@ const API = 'https://api.alquran.cloud/v1/surah';
 const HADITH = 'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/';
 const FOLDERS = [['الأربعون النووية','ara-nawawi'], ['الأحاديث القدسية','ara-qudsi'], ['الصلاة','ara-bukhari/sections/8'],
   ['الصيام','ara-bukhari/sections/30'], ['فضائل القرآن','ara-bukhari/sections/66'], ['الأطعمة','ara-bukhari/sections/70'],
-  ['الأدب','ara-bukhari/sections/78'], ['الدعوات','ara-bukhari/sections/80']];
+  ['الأدب','ara-bukhari/sections/78'], ['الدعوات','ara-bukhari/sections/80'],
+  ['بدء الوحي','ara-bukhari/sections/1'], ['الإيمان','ara-bukhari/sections/2'], ['العلم','ara-bukhari/sections/3'], ['الوضوء','ara-bukhari/sections/4'], ['الأذان','ara-bukhari/sections/10'], ['الجمعة','ara-bukhari/sections/11'], ['الزكاة','ara-bukhari/sections/24'], ['الحج','ara-bukhari/sections/25'], ['البيوع','ara-bukhari/sections/34'], ['الجهاد','ara-bukhari/sections/56'], ['بدء الخلق','ara-bukhari/sections/59'], ['أحاديث الأنبياء','ara-bukhari/sections/60'], ['المناقب','ara-bukhari/sections/61'], ['فضائل الصحابة','ara-bukhari/sections/62'], ['النكاح','ara-bukhari/sections/67'], ['المرضى','ara-bukhari/sections/75'], ['الطب','ara-bukhari/sections/76'], ['اللباس','ara-bukhari/sections/77'], ['الرقاق','ara-bukhari/sections/81'], ['القدر','ara-bukhari/sections/82'], ['التوحيد','ara-bukhari/sections/97']];
 let libSeq = 0;
 const btn = (text, fn, cls = 'btn soft') => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
 const put = (...x) => { $('lib').replaceChildren(...x); scrollTo(0,0); };
 function libHome() {
   libSeq++; player.pause();
-  put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('فولدرات الأحاديث', folders), btn('فهرس السور: التفسير والاستماع', index));
+  put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('فولدرات الأحاديث', folders), btn('قصص الأنبياء', prophets), btn('فهرس السور: التفسير والاستماع', index));
 }
 async function open_(url, draw) {
   const mine = ++libSeq, back = btn('رجوع للمكتبة', libHome, 'btn link');
@@ -272,11 +281,35 @@ async function open_(url, draw) {
 const times = n => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : `${ar(n)} ${n <= 10 ? 'مرات' : 'مرة'}`;
 const adhkar = type => open_('https://cdn.jsdelivr.net/gh/Seen-Arabic/Morning-And-Evening-Adhkar-DB@main/ar.json', j =>
   [el('h2', type === 1 ? 'أذكار الصباح' : 'أذكار المساء'),
-   ...j.filter(d => +d.type === 0 || +d.type === type).map(d => el('div', `${d.content} (${times(+d.count || 1)})`, 'card'))]);
+   ...j.filter(d => +d.type === 0 || +d.type === type).map(d => el('div', `${d.content} (${times(+d.count || 1)})`, 'card')), adhkarBtn(type)]);
+function adhkarBtn(type) {
+  const day = cairoKey(new Date()), done = () => data.adhkar?.[day]?.includes(type);
+  const b = btn('أتممت الأذكار (+١٠)', () => {
+    data.adhkar = {...data.adhkar, [day]:[...(data.adhkar?.[day] || []), type]};
+    b.disabled = true; b.textContent = '✓ تقبل الله'; save().catch(() => say('ما اتحفظش.'));
+  }, 'btn');
+  if (done()) { b.disabled = true; b.textContent = '✓ تقبل الله'; }
+  return b;
+}
 function folders() {
   libSeq++;
   put(btn('رجوع للمكتبة', libHome, 'btn link'), ...FOLDERS.map(([name, path]) => btn(name, () =>
-    open_(HADITH + path + '.json', j => [el('h2', name), ...j.hadiths.filter(h => h.text).slice(0,15).map(h => el('div', h.text, 'card'))]))));
+    open_(HADITH + path + '.json', j => hadithList(name, path, j.hadiths.filter(h => h.text))))));
+}
+function hadithList(name, path, all) {
+  const box = el('div'), more = btn('أحاديث أكتر', () => add());
+  let shown = 0;
+  const add = () => {
+    for (const h of all.slice(shown, shown + 20)) {
+      const card = el('div', h.text, 'card'), id = path + '#' + h.hadithnumber;
+      const b = btn('', () => { data.read = [...(data.read || []), id]; paint(); save().catch(() => say('ما اتحفظش.')); });
+      const paint = () => { const done = data.read?.includes(id); b.textContent = done ? '✓ اتقرأ' : 'قرأته (+٢)'; b.disabled = done; };
+      paint(); card.append(b); box.append(card);
+    }
+    shown += 20; more.hidden = shown >= all.length;
+  };
+  add();
+  return [el('h2', name), box, more];
 }
 const index = () => open_(API, j => j.data.map(x => btn(`${ar(x.number)} - ${x.name}`, () => surah(x))));
 const surah = x => open_(`${API}/${x.number}/editions/quran-uthmani,ar.muyassar,ar.alafasy`, j => {
@@ -406,6 +439,63 @@ async function showDua(day) {
   veil.append(card); document.body.append(veil);
 }
 
+// ---------- قصص الأنبياء من القرآن ----------
+const PROPHETS = 'آدم,2,30,39;إدريس,19,56,57;نوح,11,25,49;هود,11,50,60;صالح,11,61,68;إبراهيم,21,51,73;لوط,11,77,83;إسماعيل,37,99,111;إسحاق,37,112,113;يعقوب,12,78,87;يوسف,12,4,101;شعيب,11,84,95;أيوب,21,83,84;ذو الكفل,21,85,86;موسى,28,3,46;هارون,20,83,98;داود,38,17,26;سليمان,27,15,44;إلياس,37,123,132;اليسع,38,48,48;يونس,37,139,148;زكريا,19,2,11;يحيى,19,12,15;عيسى,19,16,36;محمد ﷺ,33,40,48'.split(';').map(x => x.split(','));
+function prophets() {
+  libSeq++;
+  put(btn('رجوع للمكتبة', libHome, 'btn link'), ...PROPHETS.map(([name, n, from, to]) => btn(name, () =>
+    open_(`${API}/${n}/editions/quran-uthmani,ar.muyassar`, j => [el('h2', 'قصة ' + name), ...j.data[0].ayahs.slice(from - 1, +to).map((v, i) => {
+      const c = el('div','','card');
+      c.append(el('div', `${v.text} ﴿${ar(v.numberInSurah)}﴾`, 'quran'), el('p', j.data[1].ayahs[+from - 1 + i].text, 'muted'));
+      return c;
+    })]))));
+}
+
+// ---------- النقط والتصنيف ----------
+const PTS = {p1:5, p1h:10, p2:10, p2h:15, p3:20, r1:30, r1h:35};
+function score() {
+  const count = o => Object.values(o || {}).reduce((n, x) => n + x.length, 0);
+  const prayers = count(data.prayed), adhkar = count(data.adhkar), hadith = data.read?.length || 0;
+  return {prayers, adhkar, hadith, wirds:data.wirds || 0, pts:prayers * 10 + adhkar * 10 + hadith * 2 + (data.wirdPts || 0)};
+}
+const title = i => i < 3 ? 'الأباطرة 👑' : i < 10 ? 'الفرسان' : i < 30 ? 'المجتهدون' : 'السائرون';
+async function showRank() {
+  const me = score(), mine = el('div','','card'), list = el('div');
+  mine.append(el('h2', `نقطك: ${ar(me.pts)}`), el('p', `صلوات: ${ar(me.prayers)} - ورود: ${ar(me.wirds)} - أذكار: ${ar(me.adhkar)} - أحاديث: ${ar(me.hadith)}`));
+  list.append(el('p','جار التحميل…'));
+  $('rank').replaceChildren(mine, list);
+  try {
+    let rows = [{id:user.uid, name:data.profile?.name || 'أنت', pts:me.pts}];
+    if (CLOUD) {
+      await save();
+      rows = (await db.collection('board').orderBy('pts','desc').limit(500).get()).docs.map(d => ({id:d.id, ...d.data()}));
+    }
+    list.replaceChildren(...rows.map((r, i) => {
+      const c = el('div','','card');
+      if (r.id === user.uid) c.style.border = '2px solid #e9c46a';
+      c.append(el('b', `${ar(i + 1)}. ${r.name}`), el('div', `${ar(r.pts)} نقطة - ${title(i)}`, 'muted'));
+      return c;
+    }));
+  } catch { list.replaceChildren(el('p','تعذر تحميل التصنيف. راجع قواعد Firestore.','note')); }
+}
+$('rankBtn').onclick = () => { say(''); show('rank'); };
+function needName() {
+  if (data.profile?.first && data.profile?.last) return;
+  const veil = el('div'), form = el('form','','card'), a = el('input'), b = el('input');
+  veil.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:24px';
+  a.placeholder = 'الاسم الأول'; b.placeholder = 'الاسم الأخير'; a.maxLength = b.maxLength = 25; a.required = b.required = true;
+  form.append(el('p','اكتب اسمك، وهيظهر للمشتركين في التصنيف مع نقطك.'), a, b, el('button','حفظ','btn'));
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const first = a.value.trim(), last = b.value.trim();
+    if (!first || !last) return;
+    data.profile = {...data.profile, first, last, name:first + ' ' + last};
+    veil.remove();
+    try { await save(); } catch { say('الاسم ما اتحفظش، اتأكد من النت.'); }
+  };
+  veil.append(form); document.body.append(veil);
+}
+
 // ---------- التنقل ----------
 const TABS = [
   ['home','الرَّئِيسِيَّةُ','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="currentColor"/>'],
@@ -415,7 +505,7 @@ const TABS = [
   ['plan','الخُطَّةُ','<rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/>'],
   ['settings','الإِعْدَادَاتُ','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
 ];
-const TITLES = {auth:'وِرْدٌ يَوْمِيٌّ', home:'الرَّئِيسِيَّةُ', read:'وِرْدُ اليَوْمِ', plan:'خُطَّتُكَ', lib:'المَكْتَبَةُ', quran:'القُرْآنُ الكَرِيمُ', search:'البَحْثُ', settings:'الإِعْدَادَاتُ'};
+const TITLES = {auth:'وِرْدٌ يَوْمِيٌّ', home:'الرَّئِيسِيَّةُ', read:'وِرْدُ اليَوْمِ', plan:'خُطَّتُكَ', lib:'المَكْتَبَةُ', quran:'القُرْآنُ الكَرِيمُ', search:'البَحْثُ', rank:'التَّصْنِيف', settings:'الإِعْدَادَاتُ'};
 function show(v) {
   tab = v;
   Object.keys(TITLES).forEach(k => $('v-' + k).hidden = k !== v);
@@ -423,7 +513,8 @@ function show(v) {
   $('dock').hidden = !data || v === 'auth';
   $('statsBtn').hidden = !data || v !== 'home';
   $('mini').hidden = v === 'read' || v === 'plan' || v === 'lib' || v === 'quran' || v === 'search';
-  $('quranBtn').hidden = !data || v === 'auth';
+  $('quranBtn').hidden = $('rankBtn').hidden = !data || v === 'auth';
+  if (v === 'rank') { $('mini').hidden = true; showRank(); }
   player.pause(); if (v === 'lib') libHome();
   $('firstTime').hidden = !!data;
   const i = TABS.findIndex(t => t[0] === v), lens = $('lens');
@@ -431,10 +522,11 @@ function show(v) {
     lens.style.setProperty('--i', i);
     lens.classList.remove('move'); void lens.offsetWidth; lens.classList.add('move');
   }
-  $('delBox').hidden = true; $('delPass').value = '';
+  $('profileForm').hidden = true; $('delBox').hidden = true; $('delPass').value = '';
   if (v === 'settings' && data) {
     const p = data.profile || {};
-    $('pName').value = p.name || user.displayName || '';
+    const d = (p.name || user.displayName || '').split(' ');
+    $('pFirst').value = p.first || d[0] || ''; $('pLast').value = p.last || d.slice(1).join(' ');
     $('pPhone').value = p.phone || phoneOf(user.email);
     $('pEmail').value = p.email || (phoneOf(user.email) ? '' : user.email || (CLOUD ? '' : user.uid));
     $('pGov').value = p.gov || ''; $('pCity').value = p.city || '';
@@ -552,6 +644,7 @@ $('done').onclick = async () => {
   $('done').disabled = true;
   const p = plan();
   data.pos += p.n;
+  data.wirdPts = (data.wirdPts || 0) + PTS[p.id]; data.wirds = (data.wirds || 0) + 1;
   if (data.pos > MAX[p.unit]) { data.pos = 1; data.khatmas++; say('مُبَارَكٌ خَتْمُ القُرْآنِ! 🎉'); }
   if (p.hadith) data.hadith++;
   if (!data.doneDates.includes(today())) data.doneDates.push(today());
@@ -577,7 +670,7 @@ $('setupForm').onsubmit = async e => {
     else pos = p.unit === 'page' ? page : (await quranUnit('page', page))[0].hizbQuarter;
     data = {doneDates:[], khatmas:0, hadith:0, lastDone:'', time:$('firstTimeInput').value || '08:00',
       tz:Intl.DateTimeFormat().resolvedOptions().timeZone, ...data, plan:p.id, pos};
-    await save(); say(''); render(); show('home'); schedule();
+    await save(); say(''); render(); show('home'); schedule(); needName();
   } catch { say('حَدَثَتْ مُشْكِلَةٌ فِي الحِفْظِ. تَأَكَّدْ مِنَ الإِنْتَرْنِت.'); }
 };
 $('time').onchange = async () => {
@@ -648,10 +741,12 @@ $('google').onclick = () => {
   if (!CLOUD) return say('الدخول بجوجل محتاج إعدادات Firebase.');
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
 };
+$('editAcc').onclick = () => $('profileForm').hidden = !$('profileForm').hidden;
 $('profileForm').onsubmit = async e => {
   e.preventDefault();
   const f = id => $(id).value.trim();
-  data.profile = {name:f('pName'), phone:f('pPhone'), email:f('pEmail'), gov:f('pGov'), city:f('pCity')};
+  if (!f('pFirst') || !f('pLast')) return say('اكتب الاسم الأول والأخير.');
+  data.profile = {first:f('pFirst'), last:f('pLast'), name:f('pFirst') + ' ' + f('pLast'), phone:f('pPhone'), email:f('pEmail'), gov:f('pGov'), city:f('pCity')};
   try { await save(); say('تم حفظ بياناتك ✓'); } catch { say('البيانات ما اتحفظتش، اتأكد من النت.'); }
   scrollTo(0,0);
 };
@@ -663,6 +758,7 @@ $('delYes').onclick = async () => {
     if (CLOUD) {
       if (usesPassword()) await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, $('delPass').value));
       else await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+      await db.collection('board').doc(user.uid).delete().catch(() => {});
       await db.collection('users').doc(user.uid).delete();
       await user.delete();
     } else {
@@ -689,7 +785,7 @@ async function enter(u) {
   user = u; data = null; extra = false; seq++; say('');
   if (!u) { clearInterval(timer); return show('auth'); }
   try { data = await load(); } catch { return say('تَعَذَّرَ تَحْمِيلُ حِسَابِكَ. حَدِّثِ الصَّفْحَةَ.'); }
-  if (data) { render(); show('home'); schedule(); say(`أهلا بيك${myName() ? ' يا ' + myName() : ''}، يلا نبدأ يوم جديد بحماس: وردك وصلاتك 🤍`); } else show('plan');
+  if (data) { render(); show('home'); schedule(); needName(); say(`أهلا بيك${myName() ? ' يا ' + myName() : ''}، يلا نبدأ يوم جديد بحماس: وردك وصلاتك 🤍`); } else show('plan');
 }
 $('authForm').onsubmit = e => {
   e.preventDefault();
