@@ -4,9 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ورد يومي | Werd Yawmi</title>
+<meta name="description" content="ورد يومي من القرآن الكريم والحديث، مع مواقيت الصلاة والأذكار ومتابعة تقدمك في الختمة.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_AR">
+<meta property="og:url" content="https://mustafazsc.github.io/Werd_yaomy/">
+<meta property="og:title" content="ورد يومي">
+<meta property="og:description" content="ورد يومي من القرآن الكريم والحديث، مع مواقيت الصلاة والأذكار ومتابعة تقدمك في الختمة.">
+<meta property="og:image" content="https://mustafazsc.github.io/Werd_yaomy/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#001a80">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'dark'}catch(e){}</script>
 <style>
@@ -29,8 +40,9 @@ h2{font-size:1.6rem;margin:26px 0 10px;line-height:1.6}
 .view{animation:in .4s cubic-bezier(.2,1.25,.4,1)}
 @keyframes in{from{opacity:0;transform:translateY(28px) scale(.96)}}
 .note{background:var(--card2);border-radius:20px;padding:10px 16px;margin-bottom:12px;font-size:1rem}
-input,.btn{font:700 1.1rem Amiri,serif;width:100%;min-height:54px;margin:6px 0;padding:8px 18px;border-radius:30px;border:0;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none;cursor:pointer;color:var(--text)}
-input{background:var(--card2);cursor:text}
+input,select,.btn{font:700 1.1rem Amiri,serif;width:100%;min-height:54px;margin:6px 0;padding:8px 18px;border-radius:30px;border:0;display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;text-decoration:none;cursor:pointer;color:var(--text)}
+input,select{background:var(--card2);cursor:text}
+select{cursor:pointer;text-align-last:center}
 .btn{background:var(--btn);color:var(--btnt);transition:transform .2s cubic-bezier(.3,2.2,.5,1)}
 .btn.soft{background:var(--card2);color:var(--text)}
 .btn.link{background:none;color:var(--link)}
@@ -80,47 +92,50 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
 <body>
 <div class="app">
   <div class="top">
-    <button type="button" class="pill text" id="statsBtn" hidden>إِنْجَازِي</button>
+    <button type="button" class="pill text" id="statsBtn" hidden>إنجازي</button>
     <button type="button" class="pill text" id="quranBtn" hidden>القرآن الكريم</button>
     <button type="button" class="pill" id="theme" aria-label="الوضع الليلي والنهاري"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
   </div>
   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="pill" id="rankBtn" aria-label="التصنيف" hidden><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></div>
-  <h1 id="title">وِرْدٌ يَوْمِيٌّ</h1>
-  <p id="demo" class="note" hidden>وَضْعُ التَّجْرِبَةِ: التَّقَدُّمُ مَحْفُوظٌ عَلَى هَذَا الجِهَازِ فَقَطْ.</p>
-  <p id="msg" class="note" role="alert" hidden></p>
+  <h1 id="title">ورد يومي</h1>
+  <p id="demo" class="note" hidden>وضع التجربة: التقدم محفوظ على هذا الجهاز فقط.</p>
+  <p id="msg" class="note" role="status" aria-live="polite" hidden></p>
 
   <section id="v-auth" class="view card" hidden>
     <form id="authForm">
-      <input id="email" type="text" placeholder="الإيميل أو رقم التليفون" autocomplete="username" required>
-      <input id="password" type="password" placeholder="كَلِمَةُ السِّرِّ (6 أَحْرُفٍ)" minlength="6" autocomplete="current-password">
-      <button class="btn">دُخُولٌ</button>
-      <button type="button" class="btn soft" id="signup">إِنْشَاءُ حِسَابٍ جَدِيدٍ</button>
+      <input id="email" type="text" placeholder="البريد الإلكتروني أو رقم الهاتف" autocomplete="username" required>
+      <p id="phoneNote" class="note" hidden>رقم الهاتف غير موثق: لا نتحقق من ملكيته، ولا يمكن استرجاع كلمة السر من خلاله. البريد الإلكتروني أكثر أمانا.</p>
+      <input id="password" type="password" placeholder="كلمة السر (6 أحرف)" minlength="6" autocomplete="current-password">
+      <button class="btn">دخول</button>
+      <button type="button" class="btn soft" id="signup">إنشاء حساب جديد</button>
       <button type="button" class="btn soft" id="google">الدخول بحساب جوجل</button>
-      <button type="button" class="btn link" id="reset">نَسِيتُ كَلِمَةَ السِّرِّ</button>
+      <button type="button" class="btn link" id="reset">نسيت كلمة السر</button>
+      <small class="muted" style="display:block;text-align:center">بإنشاء حساب فأنت توافق على <a href="legal.html#terms" style="color:var(--link)">شروط الاستخدام</a> و<a href="legal.html#privacy" style="color:var(--link)">سياسة الخصوصية</a>.</small>
     </form>
   </section>
 
   <section id="v-home" class="view" hidden>
     <div class="hero">
-      <div class="ring" id="ring"><div><b id="pct">0٪</b><small class="muted">مِنَ الخَتْمَةِ</small></div></div>
-      <div><span class="muted" id="heroSub"></span><h3 id="heroTitle"></h3><button type="button" class="btn" data-go="read">▶ تَابِعِ القِرَاءَةَ</button></div>
+      <div class="ring" id="ring"><div><b id="pct">0٪</b><small class="muted">من الختمة</small></div></div>
+      <div><span class="muted" id="heroSub"></span><h3 id="heroTitle"></h3><button type="button" class="btn" data-go="read">▶ تابع القراءة</button></div>
     </div>
-    <h2>مواقيت الصلاة في القاهرة</h2>
-    <div class="card"><div id="prayers">جار التحميل…</div><p id="pStreak" class="muted" style="text-align:center;margin:8px 0 0"></p></div>
-    <h2>اخْتَرْ خُطَّتَكَ</h2>
+    <h2 id="prayersHead">مواقيت الصلاة في القاهرة</h2>
+    <div class="card"><div id="prayers">جارٍ التحميل…</div><select id="city" aria-label="مدينة مواقيت الصلاة"></select><p id="pStreak" class="muted" style="text-align:center;margin:8px 0 0"></p></div>
+    <h2>اختر خطتك</h2>
     <div class="rail" id="rail"></div>
-    <h2 id="statsHead">إِنْجَازُكَ</h2>
+    <h2 id="statsHead">إنجازك</h2>
     <div class="stats">
-      <div><b id="streak">0</b>أَيَّامٌ مُتَتَالِيَةٌ</div>
-      <div><b id="days">0</b>يَوْمُ قِرَاءَةٍ</div>
-      <div><b id="khatmas">0</b>خَتَمَاتٌ</div>
+      <div><b id="streak">0</b>أيام متتالية</div>
+      <div><b id="days">0</b>يوم قراءة</div>
+      <div><b id="khatmas">0</b>ختمات</div>
     </div>
     <div class="card week" id="week"></div>
   </section>
 
   <section id="v-read" class="view" hidden>
     <article id="reading" class="card"></article>
-    <button type="button" class="btn" id="done">✓ قَرَأْتُ الوِرْدَ</button>
+    <button type="button" class="btn" id="done">✓ قرأت الورد</button>
+    <button type="button" class="btn link" id="undo" hidden>تراجع عن آخر خطوة</button>
   </section>
 
   <section id="v-lib" class="view" hidden><div id="lib"></div></section>
@@ -136,9 +151,8 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     <form id="setupForm">
       <div id="plans"></div>
       <div class="card">
-        <label>تَبْدَأُ مِنْ صَفْحَةِ (1 - 604)<input id="startPage" type="number" min="1" max="604" value="1" required></label>
-        <label id="firstTime">مَوْعِدُ التَّذْكِيرِ<input id="firstTimeInput" type="time" value="08:00"></label>
-        <button class="btn">احْفَظِ الخُطَّةَ</button>
+        <label><span id="startLabel">تبدأ من صفحة (1 - 604)</span><input id="startPage" type="number" min="1" max="604" value="1" required></label>
+        <button class="btn" id="savePlan">احفظ الخطة</button>
       </div>
     </form>
   </section>
@@ -148,73 +162,123 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     <form class="card" id="profileForm" hidden>
       <input id="pFirst" placeholder="الاسم الأول" maxlength="25" required>
       <input id="pLast" placeholder="الاسم الأخير" maxlength="25" required>
-      <input id="pPhone" type="tel" placeholder="رقم التليفون">
-      <input id="pEmail" type="email" placeholder="الإيميل للتواصل">
+      <input id="pPhone" type="tel" placeholder="رقم الهاتف">
+      <input id="pEmail" type="email" placeholder="البريد الإلكتروني للتواصل">
       <input id="pGov" placeholder="المحافظة">
       <input id="pCity" placeholder="المدينة">
+      <label style="display:flex;align-items:center;gap:10px"><input id="pShow" type="checkbox" style="width:26px;height:26px;min-height:0;margin:0;padding:0;accent-color:#e9c46a;flex:none"><span>أوافق على ظهور اسمي الأول ونقاطي في التصنيف لكل زوار الموقع</span></label>
+      <p id="phoneAcc" class="muted" hidden>حسابك مسجل برقم هاتف غير موثق، ولا يمكن استرجاع كلمة السر من خلاله.</p>
       <button class="btn">حفظ البيانات</button>
     </form>
     <div class="card">
-      <label>مَوْعِدُ التَّذْكِيرِ<input id="time" type="time"></label>
-      <button type="button" class="btn soft" id="notify">فَعِّلِ الإِشْعَارَاتِ</button>
-      <a class="btn soft" id="gcal" target="_blank" rel="noopener">تَذْكِيرٌ فِي تَقْوِيمِ جُوجِلَ</a>
+      <label>موعد التذكير<input id="time" type="time"></label>
+      <button type="button" class="btn soft" id="notify">تفعيل الإشعارات</button>
+      <a class="btn soft" id="gcal" target="_blank" rel="noopener">تذكير في تقويم جوجل</a>
     </div>
-    <div class="card"><button type="button" class="btn link" id="logout">تَسْجِيلُ الخُرُوجِ</button><button type="button" class="btn link" id="del" style="color:#ff6b6b">مسح الحساب نهائيا</button>
-      <div id="delBox" hidden>
-        <p>هيتمسح تقدمك وبياناتك ومش هترجع.</p>
+    <div class="card"><button type="button" class="btn link" id="logout">تسجيل الخروج</button><button type="button" class="btn link" id="del" style="color:#ff6b6b">مسح الحساب نهائيًّا</button>
+      <form id="delBox" hidden>
+        <p>سيمسح تقدمك وبياناتك، ولا يمكن استرجاعها.</p>
+        <input id="delUser" type="text" autocomplete="username" aria-label="الحساب" readonly hidden>
         <input id="delPass" type="password" placeholder="اكتب كلمة السر للتأكيد" autocomplete="current-password">
-        <button type="button" class="btn" id="delYes" style="background:#c0392b;color:#fff">أيوه، امسح حسابي</button>
-      </div></div>
+        <button class="btn" id="delYes" style="background:#c0392b;color:#fff">نعم، امسح حسابي</button>
+      </form></div>
   </section>
 </div>
 
 <div class="dock" id="dock" hidden>
-  <div class="mini glass" id="mini"><i><svg viewBox="0 0 24 24"><path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg></i><div><b>وِرْدُ اليَوْمِ</b><small id="miniSub"></small></div><button type="button" class="pill text" data-go="read">اقْرَأْ</button></div>
+  <div class="mini glass" id="mini"><i><svg viewBox="0 0 24 24"><path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg></i><div><b>ورد اليوم</b><small id="miniSub"></small></div><button type="button" class="pill text" data-go="read">اقرأ</button></div>
   <nav class="glass"><span class="lens" id="lens"></span></nav>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script src="config.js"></script>
 <script>
 const PLANS = [
-  {id:'p1',  label:'صَفْحَةٌ مِنَ القُرْآنِ',          unit:'page', n:1, hadith:false},
-  {id:'p1h', label:'صَفْحَةٌ + حَدِيثٌ',             unit:'page', n:1, hadith:true},
-  {id:'p2',  label:'صَفْحَتَانِ مِنَ القُرْآنِ',        unit:'page', n:2, hadith:false},
-  {id:'p2h', label:'صَفْحَتَانِ + حَدِيثٌ',           unit:'page', n:2, hadith:true},
-  {id:'p3',  label:'ثَلَاثُ صَفَحَاتٍ',       unit:'page', n:3, hadith:false},
-  {id:'r1',  label:'رُبْعُ حِزْبٍ',       unit:'quarter', n:1, hadith:false},
-  {id:'r1h', label:'رُبْعُ حِزْبٍ + حَدِيثٌ',          unit:'quarter', n:1, hadith:true},
+  {id:'p1',  label:'صفحة من القرآن',          unit:'page', n:1, hadith:false},
+  {id:'p1h', label:'صفحة + حديث',             unit:'page', n:1, hadith:true},
+  {id:'p2',  label:'صفحتان من القرآن',        unit:'page', n:2, hadith:false},
+  {id:'p2h', label:'صفحتان + حديث',           unit:'page', n:2, hadith:true},
+  {id:'p3',  label:'ثلاث صفحات',       unit:'page', n:3, hadith:false},
+  {id:'r1',  label:'ربع حزب',       unit:'quarter', n:1, hadith:false},
+  {id:'r1h', label:'ربع حزب + حديث',          unit:'quarter', n:1, hadith:true},
 ];
 const MAX = {page:604, quarter:240};
 const $ = id => document.getElementById(id);
 const CFG = self.WERD_CONFIG;
 const CLOUD = !!CFG.firebase.apiKey;
 let user = null, data = null, extra = false, timer = null, seq = 0, tab = 'home';
-const today = () => new Date().toLocaleDateString('en-CA');
+// كل تواريخ الموقع بتوقيت القاهرة: dayKey(0) اليوم، وdayKey(1) أمس
+function dayKey(back = 0) {
+  const d = new Date(new Date().toLocaleDateString('en-CA', {timeZone:'Africa/Cairo'}) + 'T00:00:00Z');
+  d.setUTCDate(d.getUTCDate() - back);
+  return d.toISOString().slice(0, 10);
+}
+const today = () => dayKey();
+const cairoTime = () => new Date().toLocaleTimeString('en-GB', {timeZone:'Africa/Cairo', hour:'2-digit', minute:'2-digit'});
+// عدد الأيام المتتالية، واليوم الحالي لا يقطع السلسلة قبل أن ينتهي
+function run(has) {
+  let i = has(dayKey()) ? 0 : 1, n = 0;
+  while (has(dayKey(i++))) n++;
+  return n;
+}
 const plan = () => PLANS.find(p => p.id === data.plan);
-const say = t => { $('msg').textContent = t || ''; $('msg').hidden = !t; };
+let sayTimer;
+const say = t => { // العنصر يظهر أولا ثم يكتب النص حتى ينطقه قارئ الشاشة
+  clearTimeout(sayTimer); $('msg').textContent = ''; $('msg').hidden = !t;
+  if (t) sayTimer = setTimeout(() => $('msg').textContent = t, 50);
+};
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 const ar = n => n.toLocaleString('ar-EG');
 // ---------- التخزين ----------
 let auth, db;
 if (CLOUD) {
   firebase.initializeApp(CFG.firebase);
+  firebase.firestore.setLogLevel('error');
   auth = firebase.auth(); db = firebase.firestore();
+  auth.languageCode = 'ar';
+}
+// نسخة محلية من بيانات المستخدم علشان الموقع يشتغل من غير نت
+const persisted = CLOUD ? db.enablePersistence({synchronizeTabs:true}).then(() => true, () => false) : null;
+// Firestore مابيردش غير لما السيرفر يستلم، فمن غير نت نكتفي بالحفظ المحلي
+async function settle(write) {
+  write.catch(() => {});
+  const local = await persisted, wait = navigator.onLine ? 6000 : 0;
+  await Promise.race([write, new Promise((ok, no) => setTimeout(() => local ? ok() : no(new Error('offline')), wait))]);
 }
 async function load() {
+  await persisted;
   if (CLOUD) return (await db.collection('users').doc(user.uid).get()).data() || null;
   return JSON.parse(localStorage.getItem('werd:' + user.uid) || 'null');
 }
 async function save() {
   if (CLOUD) {
-    await db.collection('users').doc(user.uid).set(data, {merge:true});
-    if (data.profile?.first) db.collection('board').doc(user.uid).set({name:data.profile.name, pts:score().pts}).catch(() => {});
-    return;
+    const write = db.collection('users').doc(user.uid).set(data, {merge:true});
+    queueBoard();
+    return settle(write);
   }
   localStorage.setItem('werd:' + user.uid, JSON.stringify(data));
+}
+
+// التصنيف: لا نكتب إلا بعد موافقة المستخدم وعند تغير النقاط، ومرة كل ١٥ ثانية بحد أقصى
+const BOARD_WAIT = 15000;
+let boardTimer = null, boardLast = 0;
+const boardEntry = () => data.showName ? {name:data.profile.first, pts:score().pts} : {};
+const boardSig = () => JSON.stringify(boardEntry());
+const boardDirty = () => !!(CLOUD && user && data?.profile?.first) && localStorage.getItem('board:' + user.uid) !== boardSig();
+function queueBoard() {
+  if (boardTimer || !boardDirty()) return;
+  boardTimer = setTimeout(() => flushBoard().catch(() => {}), Math.max(0, boardLast + BOARD_WAIT - Date.now()));
+}
+async function flushBoard() {
+  clearTimeout(boardTimer); boardTimer = null;
+  if (!boardDirty()) return;
+  const uid = user.uid, sig = boardSig();
+  boardLast = Date.now();
+  // من غير موافقة نفرغ السجل، فيختفي الاسم والنقاط من التصنيف
+  await db.collection('board').doc(uid).set(boardEntry());
+  localStorage.setItem('board:' + uid, sig);
 }
 
 async function getJSON(url) {
@@ -228,32 +292,76 @@ const quranUnit = async (unit, i) =>
 
 // ---------- مواقيت الصلاة ----------
 const PRAYERS = {Fajr:'الفجر', Sunrise:'الشروق', Dhuhr:'الظهر', Asr:'العصر', Maghrib:'المغرب', Isha:'العشاء'};
-let prayerDay = '';
+// المدينة: [المحافظة، خط العرض، خط الطول]
+const CITIES = {'القاهرة':['القاهرة',30.0444,31.2357], 'الجيزة':['الجيزة',30.0131,31.2089], 'الإسكندرية':['الإسكندرية',31.2001,29.9187],
+  'بنها':['القليوبية',30.4660,31.1848], 'الزقازيق':['الشرقية',30.5877,31.5020], 'المنصورة':['الدقهلية',31.0409,31.3785],
+  'طنطا':['الغربية',30.7865,31.0004], 'شبين الكوم':['المنوفية',30.5545,31.0124], 'دمنهور':['البحيرة',31.0341,30.4682],
+  'كفر الشيخ':['كفر الشيخ',31.1107,30.9388], 'دمياط':['دمياط',31.4165,31.8133], 'بورسعيد':['بورسعيد',31.2653,32.3019],
+  'الإسماعيلية':['الإسماعيلية',30.5965,32.2715], 'السويس':['السويس',29.9668,32.5498], 'العريش':['شمال سيناء',31.1316,33.7984],
+  'الطور':['جنوب سيناء',28.2364,33.6254], 'الفيوم':['الفيوم',29.3084,30.8428], 'بني سويف':['بني سويف',29.0661,31.0994],
+  'المنيا':['المنيا',28.0871,30.7618], 'أسيوط':['أسيوط',27.1809,31.1837], 'سوهاج':['سوهاج',26.5570,31.6948],
+  'قنا':['قنا',26.1551,32.7160], 'الأقصر':['الأقصر',25.6872,32.6396], 'أسوان':['أسوان',24.0889,32.8998],
+  'الغردقة':['البحر الأحمر',27.2579,33.8116], 'الخارجة':['الوادي الجديد',25.4390,30.5586], 'مرسى مطروح':['مطروح',31.3543,27.2373]};
+const HERE = 'موقعي الحالي';
+// من لم يختر مدينة نستنتجها من المحافظة المكتوبة في بياناته، وإلا فالقاهرة
+function myCity() {
+  if (data?.city && (CITIES[data.city] || (data.city === HERE && data.loc))) return data.city;
+  const g = plain((data?.profile?.gov || '').trim()).out.replace(/^محافظه /, '');
+  return (g && Object.keys(CITIES).find(c => plain(c).out === g || plain(CITIES[c][0]).out === g)) || 'القاهرة';
+}
+[HERE, ...Object.keys(CITIES)].forEach(c => $('city').append(new Option(c, c)));
+const locate = () => new Promise((ok, no) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, no, {timeout:15000}) : no());
+$('city').onchange = async () => {
+  const c = $('city').value;
+  if (c === HERE) try {
+    const {coords} = await locate();
+    data.loc = [+coords.latitude.toFixed(2), +coords.longitude.toFixed(2)]; // موقع تقريبي يكفي للمواقيت
+  } catch { $('city').value = myCity(); return say('تعذر تحديد موقعك. اسمح للموقع بالوصول إليه، أو اختر مدينتك من القائمة.'); }
+  data.city = c; loadPrayers();
+  try { await save(); } catch { say('لم تحفظ المدينة، تأكد من الإنترنت.'); }
+};
+let prayerKey = '', prayerSeq = 0;
 const time12 = t => { const [h,m] = t.split(':').map(Number); return `${ar(h % 12 || 12)}:${m < 10 ? ar(0) : ''}${ar(m)} ${h < 12 ? 'ص' : 'م'}`; };
 async function loadPrayers() {
-  const day = new Date().toLocaleDateString('en-GB', {timeZone:'Africa/Cairo'}).replaceAll('/','-');
-  if (day === prayerDay) return;
+  const day = today().split('-').reverse().join('-'), city = myCity();
+  const [lat, lng] = city === HERE ? data.loc : CITIES[city].slice(1), key = day + lat + ',' + lng;
+  $('city').value = city;
+  $('prayersHead').textContent = city === HERE ? 'مواقيت الصلاة في موقعك' : 'مواقيت الصلاة في ' + city;
+  if (key === prayerKey) return;
+  const mine = ++prayerSeq;
+  let t = null;
   try {
-    const t = (await getJSON(`https://api.aladhan.com/v1/timings/${day}?latitude=30.0444&longitude=31.2357&method=5&timezonestring=Africa/Cairo`)).data.timings;
-    $('prayers').replaceChildren(...Object.entries(PRAYERS).map(([k, name]) => {
-      const row = el('div'); row.style.cssText = 'display:flex;justify-content:space-between';
-      row.append(el('span', name), el('b', time12(t[k])));
-      if (k !== 'Sunrise') {
-        const box = el('input'); box.type = 'checkbox'; box.dataset.p = k;
-        box.setAttribute('aria-label', 'صليت ' + name);
-        box.style.cssText = 'width:26px;height:26px;min-height:0;margin:0 0 0 10px;padding:0;accent-color:#e9c46a;flex:none';
-        box.onchange = () => markPrayer(k, box.checked);
-        row.prepend(box);
-      } else row.style.paddingInlineStart = '36px';
-      row.style.alignItems = 'center'; row.querySelector('span').style.marginInlineEnd = 'auto';
-      return row;
-    }));
-    prayerDay = day; paintPrayers();
-  } catch { $('prayers').textContent = 'تعذر تحميل المواقيت، اتأكد من النت.'; }
+    t = (await getJSON(`https://api.aladhan.com/v1/timings/${day}?latitude=${lat}&longitude=${lng}&method=5${city === HERE ? '' : '&timezonestring=Africa/Cairo'}`)).data.timings;
+  } catch {}
+  if (mine !== prayerSeq) return;
+  $('prayers').replaceChildren(...Object.entries(PRAYERS).map(([k, name]) => {
+    const row = el('div'); row.style.cssText = 'display:flex;justify-content:space-between';
+    row.append(el('span', name), el('b', t ? time12(t[k]) : '—'));
+    if (k !== 'Sunrise') {
+      const box = el('input'); box.type = 'checkbox'; box.dataset.p = k;
+      box.setAttribute('aria-label', 'صليت ' + name);
+      box.style.cssText = 'width:26px;height:26px;min-height:0;margin:0 0 0 10px;padding:0;accent-color:#e9c46a;flex:none';
+      box.onchange = () => markPrayer(k, box.checked);
+      row.prepend(box);
+    } else row.style.paddingInlineStart = '36px';
+    row.style.alignItems = 'center'; row.querySelector('span').style.marginInlineEnd = 'auto';
+    return row;
+  }), ...(t ? [] : [el('p', 'تعذر تحميل المواقيت، ويمكنك تسجيل صلاتك.', 'muted')]));
+  if (t) prayerKey = key;
+  paintPrayers();
 }
-loadPrayers();
-setInterval(loadPrayers, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPrayers(); });
+let shownDay = today();
+// كل دقيقة، ولما المستخدم يرجع للصفحة: المواقيت وبداية يوم جديد
+function tick() {
+  loadPrayers();
+  if (shownDay === today()) return;
+  shownDay = today();
+  // اللي بيقرأ ورده وقت نص الليل مانقطعش عليه القراءة
+  if (data) { const reading = !$('done').hidden; if (!reading) extra = false; render(reading); }
+}
+setInterval(tick, 60000);
+
+document.addEventListener('visibilitychange', () => { document.hidden ? flushBoard().catch(() => {}) : tick(); });
 
 // ---------- المكتبة ----------
 const player = new Audio();
@@ -268,25 +376,25 @@ const btn = (text, fn, cls = 'btn soft') => { const b = el('button', text, cls);
 const put = (...x) => { $('lib').replaceChildren(...x); scrollTo(0,0); };
 function libHome() {
   libSeq++; player.pause();
-  put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('فولدرات الأحاديث', folders), btn('قصص الأنبياء', prophets), btn('فهرس السور: التفسير والاستماع', index));
+  put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('مجلدات الأحاديث', folders), btn('قصص الأنبياء', prophets), btn('فهرس السور: التفسير والاستماع', index));
 }
 async function open_(url, draw) {
   const mine = ++libSeq, back = btn('رجوع للمكتبة', libHome, 'btn link');
-  put(back, el('p','جار التحميل…'));
+  put(back, el('p','جارٍ التحميل…'));
   try {
     const j = await getJSON(url);
     if (mine === libSeq) put(back, ...draw(j));
-  } catch { if (mine === libSeq) put(back, el('p','تعذر التحميل، اتأكد من النت وجرب تاني.','note')); }
+  } catch { if (mine === libSeq) put(back, el('p','تعذر التحميل، تأكد من الإنترنت وحاول مرة أخرى.','note')); }
 }
 const times = n => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : `${ar(n)} ${n <= 10 ? 'مرات' : 'مرة'}`;
 const adhkar = type => open_('https://cdn.jsdelivr.net/gh/Seen-Arabic/Morning-And-Evening-Adhkar-DB@main/ar.json', j =>
   [el('h2', type === 1 ? 'أذكار الصباح' : 'أذكار المساء'),
    ...j.filter(d => +d.type === 0 || +d.type === type).map(d => el('div', `${d.content} (${times(+d.count || 1)})`, 'card')), adhkarBtn(type)]);
 function adhkarBtn(type) {
-  const day = cairoKey(new Date()), done = () => data.adhkar?.[day]?.includes(type);
+  const day = today(), done = () => data.adhkar?.[day]?.includes(type);
   const b = btn('أتممت الأذكار (+١٠)', () => {
     data.adhkar = {...data.adhkar, [day]:[...(data.adhkar?.[day] || []), type]};
-    b.disabled = true; b.textContent = '✓ تقبل الله'; save().catch(() => say('ما اتحفظش.'));
+    b.disabled = true; b.textContent = '✓ تقبل الله'; save().catch(() => say('لم يحفظ، تأكد من الإنترنت.'));
   }, 'btn');
   if (done()) { b.disabled = true; b.textContent = '✓ تقبل الله'; }
   return b;
@@ -297,13 +405,13 @@ function folders() {
     open_(HADITH + path + '.json', j => hadithList(name, path, j.hadiths.filter(h => h.text))))));
 }
 function hadithList(name, path, all) {
-  const box = el('div'), more = btn('أحاديث أكتر', () => add());
+  const box = el('div'), more = btn('المزيد من الأحاديث', () => add());
   let shown = 0;
   const add = () => {
     for (const h of all.slice(shown, shown + 20)) {
       const card = el('div', h.text, 'card'), id = path + '#' + h.hadithnumber;
-      const b = btn('', () => { data.read = [...(data.read || []), id]; paint(); save().catch(() => say('ما اتحفظش.')); });
-      const paint = () => { const done = data.read?.includes(id); b.textContent = done ? '✓ اتقرأ' : 'قرأته (+٢)'; b.disabled = done; };
+      const b = btn('', () => { data.read = [...(data.read || []), id]; paint(); save().catch(() => say('لم يحفظ، تأكد من الإنترنت.')); });
+      const paint = () => { const done = data.read?.includes(id); b.textContent = done ? '✓ تمت القراءة' : 'قرأته (+٢)'; b.disabled = done; };
       paint(); card.append(b); box.append(card);
     }
     shown += 20; more.hidden = shown >= all.length;
@@ -323,33 +431,59 @@ const surah = x => open_(`${API}/${x.number}/editions/quran-uthmani,ar.muyassar,
 });
 
 // ---------- القرآن والبحث ----------
-let quran = null, qSeq = 0;
-const getQuran = async () => quran || (quran = (await getJSON('https://api.alquran.cloud/v1/quran/quran-simple')).data.surahs);
-const letters = {'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه'};
-// النص من غير تشكيل، مع مكان كل حرف في الأصل
-function plain(text) {
-  let out = ''; const at = [];
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/.test(c)) continue;
-    out += letters[c] || c; at.push(i);
-  }
-  return {out, at};
+let qSeq = 0;
+// المصحف يحمل مرة واحدة ويحفظ في IndexedDB: الرسم العثماني للعرض، والنص الإملائي للبحث فقط
+const idb = (mode, run) => new Promise((ok, no) => {
+  const open = indexedDB.open('werd', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('kv');
+  open.onerror = () => no(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('kv', mode), req = run(tx.objectStore('kv'));
+    tx.oncomplete = () => { open.result.close(); ok(req.result); };
+    tx.onerror = tx.onabort = () => { open.result.close(); no(tx.error); };
+  };
+});
+let quranJob = null;
+const getQuran = () => quranJob || (quranJob = fetchQuran().catch(e => { quranJob = null; throw e; }));
+async function fetchQuran() {
+  const saved = await idb('readonly', x => x.get('quran-1')).catch(() => null);
+  if (saved) return saved;
+  const [show_, find] = (await Promise.all(['quran-uthmani', 'quran-simple'].map(e => getJSON('https://api.alquran.cloud/v1/quran/' + e)))).map(j => j.data.surahs);
+  const all = show_.map((x, i) => ({number:x.number, name:x.name, ayahs:x.ayahs.map((a, k) =>
+    ({numberInSurah:a.numberInSurah, text:a.text, find:words(find[i].ayahs[k].text).join(' ')}))}));
+  await idb('readwrite', x => x.put(all, 'quran-1')).catch(() => {});
+  return all;
 }
-function marked(text, key) {
-  const d = el('span'), {out, at} = plain(text);
-  let last = 0, i = key ? out.indexOf(key) : -1;
-  while (i >= 0) {
-    const from = at[i], to = at[i + key.length] ?? text.length;
-    d.append(text.slice(last, from), el('mark', text.slice(from, to)));
-    last = to; i = out.indexOf(key, i + key.length);
+// نجهزه في الخلفية حتى لا ينتظر أول بحث
+function warmQuran() {
+  if (navigator.onLine && !navigator.connection?.saveData) setTimeout(() => getQuran().catch(() => {}), 4000);
+}
+const letters = {'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه'};
+// النص من غير تشكيل
+const plain = text => ({out:text.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/g, '').replace(/[أإآٱىة]/g, c => letters[c])});
+const words = text => text.split(/\s+/).map(w => plain(w).out).filter(Boolean);
+// تظليل كلمات البحث: الرسم العثماني يصل "يا" و"ها" بما بعدها، فنضمهما قبل المطابقة
+function marked(a, key) {
+  const d = el('span'), hit = new Set();
+  let n = 0, pos = 0;
+  if (key) for (const w of a.find.split(' ')) {
+    for (let i = a.find.indexOf(key); i >= 0; i = a.find.indexOf(key, i + 1)) if (i < pos + w.length && i + key.length > pos) hit.add(n);
+    if (!['يا','ويا','ها'].includes(w)) n++;
+    pos += w.length + 1;
   }
-  d.append(text.slice(last));
+  // لو عدد الكلمات مختلف (آيات نادرة) نعرض الآية من غير تظليل
+  if (!hit.size || words(a.text).length !== n) { d.append(a.text); return d; }
+  let k = 0;
+  for (const part of a.text.split(/(\s+)/)) {
+    const real = plain(part).out.trim();
+    d.append(real && hit.has(k) ? el('mark', part) : part);
+    if (real) k++;
+  }
   return d;
 }
 async function openQuran(n, ayah, key) {
   const mine = ++qSeq, box = $('qbox');
-  show('quran'); box.replaceChildren(el('p','جار التحميل…'));
+  show('quran'); box.replaceChildren(el('p','جارٍ التحميل…'));
   try {
     const all = await getQuran();
     if (mine !== qSeq) return;
@@ -367,62 +501,58 @@ async function openQuran(n, ayah, key) {
     back.type = 'button'; back.onclick = () => key ? show('search') : openQuran();
     let target;
     for (const a of x.ayahs) {
-      const v = marked(a.text, a.numberInSurah === ayah ? key : '');
+      const v = marked(a, a.numberInSurah === ayah ? key : '');
       if (a.numberInSurah === ayah) target = v;
       page.append(v, el('span', ` ﴿${ar(a.numberInSurah)}﴾ `, 'num'));
     }
     box.replaceChildren(back, el('div', x.name, 'surah'), page);
     target?.scrollIntoView({block:'center'});
-  } catch { if (mine === qSeq) box.replaceChildren(el('p','تعذر التحميل، اتأكد من النت وجرب تاني.','note')); }
+  } catch { if (mine === qSeq) box.replaceChildren(el('p','تعذر التحميل، تأكد من الإنترنت وحاول مرة أخرى.','note')); }
 }
 $('quranBtn').onclick = () => { say(''); openQuran(); };
 $('searchForm').onsubmit = async e => {
   e.preventDefault();
-  const key = plain($('q').value.trim()).out, box = $('results');
+  const key = words($('q').value).join(' '), box = $('results');
   if (!key) return;
-  box.replaceChildren(el('p','جار البحث…'));
+  box.replaceChildren(el('p','جارٍ البحث…'));
   try {
     const hits = [];
-    for (const x of await getQuran()) for (const a of x.ayahs) if (plain(a.text).out.includes(key)) hits.push([x, a]);
+    for (const x of await getQuran()) for (const a of x.ayahs) if (a.find.includes(key)) hits.push([x, a]);
     const names = (await getQuran()).filter(x => plain(x.name).out.includes(key)).map(x => {
       const b = el('button', x.name, 'btn soft'); b.type = 'button'; b.onclick = () => openQuran(x.number); return b;
     });
     box.replaceChildren(...names, el('p', `عدد الآيات: ${ar(hits.length)}`, 'muted'), ...hits.slice(0,300).map(([x, a]) => {
       const row = el('div','','card'); row.style.cursor = 'pointer';
-      row.append(el('small', `${x.name} - آية ${ar(a.numberInSurah)}`, 'muted'), el('br'), marked(a.text, key));
+      row.append(el('small', `${x.name} - آية ${ar(a.numberInSurah)}`, 'muted'), el('br'), marked(a, key));
       row.onclick = () => openQuran(x.number, a.numberInSurah, key);
       return row;
     }));
-    if (hits.length > 300) box.append(el('p','معروض أول ٣٠٠ نتيجة، اكتب كلمة أدق.','note'));
-  } catch { box.replaceChildren(el('p','تعذر البحث، اتأكد من النت.','note')); }
+    if (hits.length > 300) box.append(el('p','تظهر أول ٣٠٠ نتيجة، اكتب كلمة أدق.','note'));
+  } catch { box.replaceChildren(el('p','تعذر البحث، تأكد من الإنترنت.','note')); }
 };
 
 // ---------- متابعة الصلاة ----------
-const cairoKey = d => d.toLocaleDateString('en-CA', {timeZone:'Africa/Cairo'});
 const fullDay = k => (data?.prayed?.[k]?.length || 0) === 5;
 function paintPrayers() {
-  const done = data?.prayed?.[cairoKey(new Date())] || [];
+  const done = data?.prayed?.[today()] || [];
   document.querySelectorAll('[data-p]').forEach(b => b.checked = done.includes(b.dataset.p));
-  let t = Date.now(), n = 0;
-  if (!fullDay(cairoKey(new Date(t)))) t -= 864e5;
-  while (fullDay(cairoKey(new Date(t)))) { n++; t -= 864e5; }
-  $('pStreak').textContent = `أيام متتالية بكل الفروض: ${ar(n)}`;
+  $('pStreak').textContent = `أيام متتالية بكل الفروض: ${ar(run(fullDay))}`;
 }
 async function markPrayer(k, on) {
   if (!data) return;
-  const day = cairoKey(new Date()), set = new Set(data.prayed?.[day] || []);
+  const day = today(), set = new Set(data.prayed?.[day] || []);
   on ? set.add(k) : set.delete(k);
   data.prayed = {...data.prayed, [day]:[...set]};
   paintPrayers();
   if (on && set.size === 5) showDua(day);
-  try { await save(); } catch { say('الصلاة ما اتحفظتش، اتأكد من النت.'); }
+  try { await save(); } catch { say('لم تحفظ الصلاة، تأكد من الإنترنت.'); }
 }
 // أدعية من القرآن: [السورة، الآية]
 const AYAT = [[3,8],[14,40],[14,41],[3,193],[3,194],[60,5],[3,53],[2,128],[17,80],[23,118],[3,9]];
-const DUAS = ['تقبل الله صلاتك، وجعلها نورا لك في قلبك وطريقك.', 'ربنا يشرح صدرك وييسر لك أمرك ويرضى عنك.',
-  'ربنا يثبتك على طاعته ويزيدك قربا منه.', 'ربنا يبارك لك في وقتك ورزقك وأهلك.', 'ربنا يطمن قلبك ويفرج همك ويستجيب دعاءك.',
-  'ربنا يحفظك ويحفظ أحبابك من كل سوء.', 'ربنا يكتب لك الخير حيث كان ويرضيك به.', 'ربنا يرزقك الخشوع وحلاوة الإيمان.',
-  'ربنا يغفر لك ولوالديك ويجمعكم في جنته.', 'ربنا يجعل غدك أحسن من يومك ويعينك على ذكره وشكره.'];
+const DUAS = ['تقبل الله صلاتك، وجعلها نورا لك في قلبك وطريقك.', 'شرح الله صدرك ويسر أمرك ورضي عنك.',
+  'ثبتك الله على طاعته وزادك قربا منه.', 'بارك الله لك في وقتك ورزقك وأهلك.', 'طمأن الله قلبك وفرج همك واستجاب دعاءك.',
+  'حفظك الله وحفظ أحبابك من كل سوء.', 'كتب الله لك الخير حيث كان وأرضاك به.', 'رزقك الله الخشوع وحلاوة الإيمان.',
+  'غفر الله لك ولوالديك وجمعكم في جنته.', 'جعل الله غدك خيرا من يومك وأعانك على ذكره وشكره.'];
 async function showDua(day) {
   const i = Math.floor(Date.parse(day) / 864e5) % (AYAT.length + DUAS.length);
   let text = DUAS[i % DUAS.length];
@@ -435,7 +565,7 @@ async function showDua(day) {
   veil.style.cssText = 'position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:24px';
   card.style.cssText = 'max-width:420px;text-align:center';
   close.type = 'button'; close.onclick = () => veil.remove();
-  card.append(el('h2', `تقبل الله${myName() ? ' يا ' + myName() : ''} 🤲`), el('p','أتممت صلواتك الخمس النهارده'), el('p', text), close);
+  card.append(el('h2', `تقبل الله${myName() ? ' يا ' + myName() : ''} 🤲`), el('p','أتممت صلواتك الخمس اليوم'), el('p', text), close);
   veil.append(card); document.body.append(veil);
 }
 
@@ -461,19 +591,25 @@ function score() {
 const title = i => i < 3 ? 'الأباطرة 👑' : i < 10 ? 'الفرسان' : i < 30 ? 'المجتهدون' : 'السائرون';
 async function showRank() {
   const me = score(), mine = el('div','','card'), list = el('div');
-  mine.append(el('h2', `نقطك: ${ar(me.pts)}`), el('p', `صلوات: ${ar(me.prayers)} - ورود: ${ar(me.wirds)} - أذكار: ${ar(me.adhkar)} - أحاديث: ${ar(me.hadith)}`));
-  list.append(el('p','جار التحميل…'));
+  mine.append(el('h2', `نقاطك: ${ar(me.pts)}`), el('p', `صلوات: ${ar(me.prayers)} - ورود: ${ar(me.wirds)} - أذكار: ${ar(me.adhkar)} - أحاديث: ${ar(me.hadith)}`));
+  list.append(el('p','جارٍ التحميل…'));
+  if (CLOUD && !data.showName) mine.append(el('p', 'اسمك لا يظهر في التصنيف. عند موافقتك يظهر اسمك الأول ونقاطك فقط لكل زوار الموقع.', 'muted'),
+    btn('أوافق على إظهار اسمي الأول', async () => {
+      data.showName = true;
+      try { await save(); } catch { say('لم يحفظ اختيارك، تأكد من الإنترنت.'); }
+      showRank();
+    }));
   $('rank').replaceChildren(mine, list);
   try {
-    let rows = [{id:user.uid, name:data.profile?.name || 'أنت', pts:me.pts}];
+    let rows = [{id:user.uid, name:data.profile?.first || 'أنت', pts:me.pts}];
     if (CLOUD) {
-      await save();
+      await flushBoard();
       rows = (await db.collection('board').orderBy('pts','desc').limit(500).get()).docs.map(d => ({id:d.id, ...d.data()}));
     }
     list.replaceChildren(...rows.map((r, i) => {
       const c = el('div','','card');
       if (r.id === user.uid) c.style.border = '2px solid #e9c46a';
-      c.append(el('b', `${ar(i + 1)}. ${r.name}`), el('div', `${ar(r.pts)} نقطة - ${title(i)}`, 'muted'));
+      c.append(el('b', `${ar(i + 1)}. ${String(r.name || '').trim().split(/\s+/)[0]}`), el('div', `${ar(r.pts)} نقطة - ${title(i)}`, 'muted'));
       return c;
     }));
   } catch { list.replaceChildren(el('p','تعذر تحميل التصنيف. راجع قواعد Firestore.','note')); }
@@ -481,31 +617,35 @@ async function showRank() {
 $('rankBtn').onclick = () => { say(''); show('rank'); };
 function needName() {
   if (data.profile?.first && data.profile?.last) return;
-  const veil = el('div'), form = el('form','','card'), a = el('input'), b = el('input');
+  const veil = el('div'), form = el('form','','card'), a = el('input'), b = el('input'), ok = el('input'), okBox = el('label');
   veil.style.cssText = 'position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.85);display:grid;place-items:center;padding:24px';
   a.placeholder = 'الاسم الأول'; b.placeholder = 'الاسم الأخير'; a.maxLength = b.maxLength = 25; a.required = b.required = true;
-  form.append(el('p','اكتب اسمك، وهيظهر للمشتركين في التصنيف مع نقطك.'), a, b, el('button','حفظ','btn'));
+  ok.type = 'checkbox'; ok.style.cssText = $('pShow').style.cssText;
+  okBox.style.cssText = 'display:flex;align-items:center;gap:10px';
+  okBox.append(ok, el('span', 'أوافق على ظهور اسمي الأول ونقاطي في التصنيف لكل زوار الموقع (اختياري)'));
+  form.append(el('p','اكتب اسمك.'), a, b, okBox, el('button','حفظ','btn'));
   form.onsubmit = async e => {
     e.preventDefault();
     const first = a.value.trim(), last = b.value.trim();
     if (!first || !last) return;
     data.profile = {...data.profile, first, last, name:first + ' ' + last};
+    data.showName = ok.checked;
     veil.remove();
-    try { await save(); } catch { say('الاسم ما اتحفظش، اتأكد من النت.'); }
+    try { await save(); } catch { say('لم يحفظ الاسم، تأكد من الإنترنت.'); }
   };
   veil.append(form); document.body.append(veil);
 }
 
 // ---------- التنقل ----------
 const TABS = [
-  ['home','الرَّئِيسِيَّةُ','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="currentColor"/>'],
-  ['read','وِرْدِي','<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>'],
-  ['lib','المَكْتَبَةُ','<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 1z"/>'],
-  ['search','البَحْثُ','<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>'],
-  ['plan','الخُطَّةُ','<rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/>'],
-  ['settings','الإِعْدَادَاتُ','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
+  ['home','الرئيسية','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="currentColor"/>'],
+  ['read','وردي','<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>'],
+  ['lib','المكتبة','<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 1z"/>'],
+  ['search','البحث','<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>'],
+  ['plan','الخطة','<rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/>'],
+  ['settings','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
 ];
-const TITLES = {auth:'وِرْدٌ يَوْمِيٌّ', home:'الرَّئِيسِيَّةُ', read:'وِرْدُ اليَوْمِ', plan:'خُطَّتُكَ', lib:'المَكْتَبَةُ', quran:'القُرْآنُ الكَرِيمُ', search:'البَحْثُ', rank:'التَّصْنِيف', settings:'الإِعْدَادَاتُ'};
+const TITLES = {auth:'ورد يومي', home:'الرئيسية', read:'ورد اليوم', plan:'خطتك', lib:'المكتبة', quran:'القرآن الكريم', search:'البحث', rank:'التصنيف', settings:'الإعدادات'};
 function show(v) {
   tab = v;
   Object.keys(TITLES).forEach(k => $('v-' + k).hidden = k !== v);
@@ -516,7 +656,6 @@ function show(v) {
   $('quranBtn').hidden = $('rankBtn').hidden = !data || v === 'auth';
   if (v === 'rank') { $('mini').hidden = true; showRank(); }
   player.pause(); if (v === 'lib') libHome();
-  $('firstTime').hidden = !!data;
   const i = TABS.findIndex(t => t[0] === v), lens = $('lens');
   if (i >= 0) {
     lens.style.setProperty('--i', i);
@@ -529,6 +668,7 @@ function show(v) {
     $('pFirst').value = p.first || d[0] || ''; $('pLast').value = p.last || d.slice(1).join(' ');
     $('pPhone').value = p.phone || phoneOf(user.email);
     $('pEmail').value = p.email || (phoneOf(user.email) ? '' : user.email || (CLOUD ? '' : user.uid));
+    $('pShow').checked = !!data.showName; $('phoneAcc').hidden = !phoneOf(user.email);
     $('pGov').value = p.gov || ''; $('pCity').value = p.city || '';
   }
   scrollTo(0, 0);
@@ -536,9 +676,8 @@ function show(v) {
 async function go(v) {
   say('');
   if (v === 'plan' && data) {
-    try { $('startPage').value = await currentPage(); } catch { $('startPage').value = 1; }
-    $('startPage').dataset.old = $('startPage').value;
     document.querySelector(`[value=${data.plan}]`).checked = true;
+    setUnit(plan().unit, data.pos);
   }
   show(v);
 }
@@ -567,51 +706,62 @@ PLANS.forEach((p, i) => {
   const grad = `linear-gradient(170deg,${COLORS[i]})`;
   const tile = el('button','','tile'); tile.type = 'button'; tile.style.setProperty('--c', grad);
   tile.innerHTML = cover(i);
-  tile.append(el('b', p.label), el('small', p.hadith ? 'قُرْآنٌ وَحَدِيثٌ كُلَّ يَوْمٍ' : 'قُرْآنٌ كُلَّ يَوْمٍ'));
-  tile.onclick = async () => { await go('plan'); document.querySelector(`[value=${p.id}]`).checked = true; };
+  tile.append(el('b', p.label), el('small', p.hadith ? 'قرآن وحديث كل يوم' : 'قرآن كل يوم'));
+  tile.onclick = async () => { await go('plan'); document.querySelector(`[value=${p.id}]`).checked = true; planChanged(); };
   $('rail').append(tile);
   const l = el('label','','opt'), r = el('input'), ic = el('i');
-  r.type = 'radio'; r.name = 'plan'; r.value = p.id; r.checked = i === 0;
+  r.type = 'radio'; r.name = 'plan'; r.value = p.id; r.checked = i === 0; r.onchange = planChanged;
   ic.style.setProperty('--c', grad);
   ic.innerHTML = `<svg viewBox="0 0 24 24">${TABS[1][2]}</svg>`;
   l.append(ic, el('span', p.label), r); $('plans').append(l);
 });
 
 // ---------- العرض ----------
-function render() {
+function render(keepReading) {
   const p = plan(), pct = Math.floor((data.pos - 1) / MAX[p.unit] * 100);
-  const where = p.unit === 'page' ? `صَفْحَةُ ${ar(data.pos)}` : `الرُّبْعُ ${ar(data.pos)}`;
+  const where = p.unit === 'page' ? `صفحة ${ar(data.pos)}` : `الربع ${ar(data.pos)}`;
   const doneToday = data.lastDone === today();
   $('ring').style.setProperty('--p', pct); $('pct').textContent = ar(pct) + '٪';
-  $('heroSub').textContent = doneToday ? 'أَتْمَمْتَ وِرْدَ اليَوْمِ' : 'وِرْدُكَ التَّالِي';
+  $('heroSub').textContent = doneToday ? 'أتممت ورد اليوم' : 'وردك التالي';
   $('heroTitle').textContent = where;
   $('miniSub').textContent = `${where} · ${p.label}`;
   $('days').textContent = ar(data.doneDates.length);
   $('khatmas').textContent = ar(data.khatmas);
   $('streak').textContent = ar(streak());
   $('week').replaceChildren(...[6,5,4,3,2,1,0].map(n => {
-    const d = new Date(); d.setDate(d.getDate() - n);
-    return el('span', ar(d.getDate()), data.doneDates.includes(d.toLocaleDateString('en-CA')) ? 'on' : '');
+    const k = dayKey(n);
+    return el('span', ar(+k.slice(8)), data.doneDates.includes(k) ? 'on' : '');
   }));
   $('time').value = data.time; $('gcal').href = calendarLink();
-  paintPrayers();
-  loadReading();
+  $('undo').hidden = !data.history?.length;
+  paintPrayers(); loadPrayers();
+  if (!keepReading) loadReading();
+}
+// نجهز الورد الجاي علشان يفتح من غير نت
+const ready = new Set();
+function prefetch(from) {
+  const p = plan();
+  for (let i = from; i < from + p.n && i <= MAX[p.unit]; i++) {
+    const id = p.unit + i;
+    if (ready.has(id)) continue;
+    ready.add(id); quranUnit(p.unit, i).catch(() => ready.delete(id));
+  }
 }
 async function loadReading() {
   const mine = ++seq, p = plan(), box = $('reading');
   if (data.lastDone === today() && !extra) {
-    const more = el('button','اقْرَأْ وِرْدًا إِضَافِيًّا','btn soft');
+    const more = el('button', data.extraDay === today() ? 'اقرأ وردا إضافيا (بدون نقاط)' : 'اقرأ وردا إضافيا','btn soft');
     more.onclick = () => { extra = true; loadReading(); };
-    box.replaceChildren(el('h2','تَقَبَّلَ اللهُ 🤲'), el('p', `بارك الله فيك${myName() ? ' يا ' + myName() : ''}، ورزقك من كل كرمه. أتممت ورد اليوم، نلقاك غدا.`), more);
-    $('done').hidden = true; return;
+    box.replaceChildren(el('h2','تقبل الله 🤲'), el('p', `بارك الله فيك${myName() ? ' يا ' + myName() : ''}، ورزقك من كل كرمه. أتممت ورد اليوم، نلقاك غدا.`), more);
+    $('done').hidden = true; prefetch(data.pos); return;
   }
   $('done').hidden = false; $('done').disabled = true;
-  box.replaceChildren(el('p','جَارٍ تَحْمِيلُ الوِرْدِ…'));
+  box.replaceChildren(el('p','جارٍ تحميل الورد…'));
   try {
     const parts = [];
     for (let k = 0; k < p.n && data.pos + k <= MAX[p.unit]; k++) {
       const i = data.pos + k;
-      parts.push(el('h2', p.unit === 'page' ? `صَفْحَةُ ${ar(i)}` : `الرُّبْعُ ${ar(i)}`));
+      parts.push(el('h2', p.unit === 'page' ? `صفحة ${ar(i)}` : `الربع ${ar(i)}`));
       let div, surah;
       for (const a of await quranUnit(p.unit, i)) {
         if (a.surah.number !== surah) {
@@ -627,25 +777,33 @@ async function loadReading() {
       try {
         const h = await getJSON(`https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/ara-nawawi/${n}.json`);
         const d = el('div','','hadith');
-        d.append(el('h2', `الأَرْبَعُونَ النَّوَوِيَّةُ - ${ar(n)}`), el('p', h.hadiths[0].text));
+        d.append(el('h2', `الأربعون النووية - ${ar(n)}`), el('p', h.hadiths[0].text));
         parts.push(d);
-      } catch { parts.push(el('p','تَعَذَّرَ تَحْمِيلُ الحَدِيثِ.','note')); }
+      } catch { parts.push(el('p','تعذر تحميل الحديث.','note')); }
     }
     if (mine !== seq) return;
     box.replaceChildren(...parts);
-    $('done').disabled = false;
+    $('done').disabled = false; prefetch(data.pos + p.n);
   } catch {
     if (mine !== seq) return;
-    const retry = el('button','أَعِدِ المُحَاوَلَةَ','btn soft'); retry.onclick = loadReading;
-    box.replaceChildren(el('p','تَعَذَّرَ تَحْمِيلُ الوِرْدِ. تَأَكَّدْ مِنَ الإِنْتَرْنِت.'), retry);
+    const retry = el('button','أعد المحاولة','btn soft'); retry.onclick = loadReading;
+    box.replaceChildren(el('p','تعذر تحميل الورد. تأكد من الإنترنت.'), retry);
   }
 }
 $('done').onclick = async () => {
   $('done').disabled = true;
   const p = plan();
+  // آخر ٥ حالات، حتى يمكن التراجع عن أي ضغطة خاطئة
+  const {pos, khatmas, hadith, lastDone} = data;
+  data.history = [...(data.history || []), {pos, khatmas, hadith, lastDone, wirds:data.wirds || 0, wirdPts:data.wirdPts || 0,
+    extraDay:data.extraDay || '', added:data.doneDates.includes(today()) ? '' : today()}].slice(-5);
   data.pos += p.n;
-  data.wirdPts = (data.wirdPts || 0) + PTS[p.id]; data.wirds = (data.wirds || 0) + 1;
-  if (data.pos > MAX[p.unit]) { data.pos = 1; data.khatmas++; say('مُبَارَكٌ خَتْمُ القُرْآنِ! 🎉'); }
+  // النقط لورد اليوم ولورد إضافي واحد بس في اليوم
+  const more = data.lastDone === today();
+  if (!more || data.extraDay !== today()) data.wirdPts = (data.wirdPts || 0) + PTS[p.id];
+  if (more) data.extraDay = today();
+  data.wirds = (data.wirds || 0) + 1;
+  if (data.pos > MAX[p.unit]) { data.pos = 1; data.khatmas++; say('مبارك، ختمت القرآن! 🎉'); }
   if (p.hadith) data.hadith++;
   if (!data.doneDates.includes(today())) data.doneDates.push(today());
   data.lastDone = today(); extra = false;
@@ -655,28 +813,52 @@ $('done').onclick = async () => {
     document.body.append(c); setTimeout(() => c.remove(), 1000);
   }
   render(); scrollTo(0,0);
-  try { await save(); } catch { say('لَمْ يُحْفَظِ التَّقَدُّمُ بَعْدُ. تَأَكَّدْ مِنَ الإِنْتَرْنِت.'); }
+  try { await save(); } catch { say('لم يحفظ التقدم بعد. تأكد من الإنترنت.'); }
 };
-async function currentPage() {
-  return plan().unit === 'page' ? data.pos : (await quranUnit('quarter', data.pos))[0].page;
+$('undo').onclick = async () => {
+  if (!data.history?.length) return;
+  const {added, ...old} = data.history.at(-1);
+  Object.assign(data, old);
+  data.history = data.history.slice(0, -1);
+  if (added) data.doneDates = data.doneDates.filter(d => d !== added);
+  extra = false; render(); scrollTo(0,0); say('تم التراجع عن آخر خطوة ✓');
+  try { await save(); } catch { say('لم يحفظ التراجع بعد. تأكد من الإنترنت.'); }
+};
+// خانة البداية تتبع وحدة الخطة المختارة: صفحة أو ربع
+let unit = 'page', unitSeq = 0;
+function setUnit(u, value) {
+  unit = u; unitSeq++;
+  $('startLabel').textContent = `تبدأ من ${u === 'page' ? 'صفحة' : 'ربع'} (1 - ${MAX[u]})`;
+  $('startPage').max = MAX[u]; $('startPage').value = value; $('savePlan').disabled = false;
+}
+async function planChanged() {
+  const u = PLANS.find(p => p.id === new FormData($('setupForm')).get('plan')).unit, from = unit, old = Number($('startPage').value);
+  if (u === from) return;
+  setUnit(u, 1);
+  if (data && plan().unit === u) return setUnit(u, data.pos);
+  if (!(old > 1 && old <= MAX[from])) return;
+  // نحول الموضع القديم إلى الوحدة الجديدة، وللمستخدم أن يعدله
+  const mine = unitSeq; $('savePlan').disabled = true;
+  let v = 1;
+  try { const a = (await quranUnit(from, old))[0]; v = u === 'page' ? a.page : a.hizbQuarter; } catch { if (mine === unitSeq) say('تعذر تحويل موضعك، اكتب رقم البداية بنفسك.'); }
+  if (mine === unitSeq) setUnit(u, v);
 }
 $('setupForm').onsubmit = async e => {
   e.preventDefault();
   const p = PLANS.find(x => x.id === new FormData(e.target).get('plan'));
-  const page = Number($('startPage').value);
+  const pos = Number($('startPage').value);
+  if (p.unit !== unit || !(pos >= 1 && pos <= MAX[p.unit])) return;
   try {
-    let pos;
-    if (data && plan().unit === p.unit && $('startPage').value === $('startPage').dataset.old) pos = data.pos;
-    else pos = p.unit === 'page' ? page : (await quranUnit('page', page))[0].hizbQuarter;
-    data = {doneDates:[], khatmas:0, hadith:0, lastDone:'', time:$('firstTimeInput').value || '08:00',
-      tz:Intl.DateTimeFormat().resolvedOptions().timeZone, ...data, plan:p.id, pos};
-    await save(); say(''); render(); show('home'); schedule(); needName();
-  } catch { say('حَدَثَتْ مُشْكِلَةٌ فِي الحِفْظِ. تَأَكَّدْ مِنَ الإِنْتَرْنِت.'); }
+    // التراجع يخص الموضع القديم، فلا يصلح بعد تغيير الموضع أو الوحدة
+    const same = data && plan().unit === p.unit && data.pos === pos;
+    data = {doneDates:[], khatmas:0, hadith:0, lastDone:'', time:'08:00', ...data, plan:p.id, pos, history:same ? data.history || [] : []};
+    await save(); say(''); render(); show('home'); schedule(); needName(); warmQuran();
+  } catch { say('حدثت مشكلة في الحفظ. تأكد من الإنترنت.'); }
 };
 $('time').onchange = async () => {
   if (!$('time').value) return;
   data.time = $('time').value; $('gcal').href = calendarLink();
-  try { await save(); say('تَمَّ الحِفْظُ ✓'); } catch { say('لَمْ يُحْفَظِ المَوْعِدُ.'); }
+  try { await save(); say('تم الحفظ ✓'); } catch { say('لم يحفظ الموعد.'); }
 };
 $('theme').onclick = () => {
   const root = document.documentElement, t = root.dataset.theme === 'dark' ? 'light' : 'dark';
@@ -685,46 +867,33 @@ $('theme').onclick = () => {
   document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#001a80' : '#b9ccff';
   try { localStorage.setItem('theme', t); } catch {}
 };
-function streak() {
-  const set = new Set(data.doneDates), d = new Date();
-  if (!set.has(today())) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (set.has(d.toLocaleDateString('en-CA'))) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
+const streak = () => run(k => data.doneDates.includes(k));
 
 function calendarLink() {
-  const d = today().replaceAll('-',''), [h,m] = data.time.split(':');
-  const end = String(Math.min(+m + 15, 59)).padStart(2,'0');
+  const start = new Date(`${today()}T${data.time}:00Z`), stamp = d => d.toISOString().slice(0, 19).replace(/[-:]/g, '');
   const q = new URLSearchParams({action:'TEMPLATE', text:'ورد يومي 📖',
-    details:'وقت وردك: ' + location.href, dates:`${d}T${h}${m}00/${d}T${h}${end}00`,
-    recur:'RRULE:FREQ=DAILY', ctz:data.tz});
+    details:'وقت وردك: ' + location.href, dates:`${stamp(start)}/${stamp(new Date(+start + 15 * 60000))}`,
+    recur:'RRULE:FREQ=DAILY', ctz:'Africa/Cairo'});
   return 'https://calendar.google.com/calendar/render?' + q;
 }
-// تذكير والصفحة مفتوحة
-function schedule() {
-  clearInterval(timer);
-  timer = setInterval(async () => {
-    if (!data || Notification?.permission !== 'granted' || data.fcmToken) return;
-    const now = new Date().toTimeString().slice(0,5);
-    if (now === data.time && data.lastDone !== today() && localStorage.getItem('notified') !== today()) {
-      localStorage.setItem('notified', today());
-      const reg = await navigator.serviceWorker.ready;
-      reg.showNotification('ورد يومي 📖', {body:'حان وقت وردك اليوم', icon:'icon-192.png'});
-    }
-  }, 20000);
+// تذكير محلي يعمل والموقع مفتوح، ويفحص كل ١٠ ثوان
+const canNotify = () => 'Notification' in window && Notification.permission === 'granted';
+async function remind() {
+  if (!data || !canNotify() || data.lastDone === today() || cairoTime() < data.time) return;
+  const key = 'notified:' + user.uid;
+  if (localStorage.getItem(key) === today()) return;
+  localStorage.setItem(key, today());
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification('ورد يومي 📖', {body:'حان وقت وردك اليوم', icon:'icon-192.png'});
+  } catch { localStorage.removeItem(key); }
 }
+function schedule() { clearInterval(timer); timer = setInterval(remind, 10000); }
 $('notify').onclick = async () => {
-  if (!('Notification' in window) || location.protocol === 'file:')
-    return say('الإشعارات محتاجة الموقع يكون مرفوع على الإنترنت (https). استخدم تقويم جوجل دلوقتي.');
-  if (await Notification.requestPermission() !== 'granted') return say('الإشعارات مقفولة. فعّلها من إعدادات الموقع في كروم.');
-  if (CLOUD && CFG.vapidKey) {
-    try {
-      const reg = await navigator.serviceWorker.ready;
-      data.fcmToken = await firebase.messaging().getToken({vapidKey:CFG.vapidKey, serviceWorkerRegistration:reg});
-      await save(); say('تمام، الإشعارات اتفعلت ✓');
-    } catch { say('تعذر تفعيل الإشعارات. راجع إعدادات Firebase.'); }
-  } else say('اتفعلت، بس هتوصلك والموقع مفتوح بس. للتذكير والموقع مقفول استخدم تقويم جوجل.');
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || location.protocol === 'file:')
+    return say('هذا المتصفح لا يدعم الإشعارات هنا. استخدم تقويم جوجل.');
+  if (await Notification.requestPermission() !== 'granted') return say('الإشعارات مغلقة. فعلها من إعدادات الموقع في المتصفح.');
+  say('تم تفعيل الإشعارات، وتصلك والموقع مفتوح فقط. للتذكير والموقع مغلق استخدم تقويم جوجل.');
   schedule();
 };
 
@@ -738,27 +907,34 @@ const loginId = () => {
 const phoneOf = e => e && e.endsWith(PHONE_DOMAIN) ? e.split('@')[0] : '';
 const myName = () => (data?.profile?.name || user?.displayName || '').split(' ')[0];
 $('google').onclick = () => {
-  if (!CLOUD) return say('الدخول بجوجل محتاج إعدادات Firebase.');
+  if (!CLOUD) return say('الدخول بجوجل يحتاج إلى إعدادات Firebase.');
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
 };
+$('email').oninput = () => $('phoneNote').hidden = !phoneOf(loginId());
 $('editAcc').onclick = () => $('profileForm').hidden = !$('profileForm').hidden;
 $('profileForm').onsubmit = async e => {
   e.preventDefault();
   const f = id => $(id).value.trim();
   if (!f('pFirst') || !f('pLast')) return say('اكتب الاسم الأول والأخير.');
   data.profile = {first:f('pFirst'), last:f('pLast'), name:f('pFirst') + ' ' + f('pLast'), phone:f('pPhone'), email:f('pEmail'), gov:f('pGov'), city:f('pCity')};
-  try { await save(); say('تم حفظ بياناتك ✓'); } catch { say('البيانات ما اتحفظتش، اتأكد من النت.'); }
+  data.showName = $('pShow').checked;
+  loadPrayers();
+  try { await save(); say('تم حفظ بياناتك ✓'); } catch { say('لم تحفظ البيانات، تأكد من الإنترنت.'); }
   scrollTo(0,0);
 };
 const usesPassword = () => user.providerData?.some(p => p.providerId === 'password');
-$('del').onclick = () => { $('delBox').hidden = false; $('delPass').hidden = !CLOUD || !usesPassword(); };
-$('delYes').onclick = async () => {
+$('del').onclick = () => { $('delBox').hidden = false; $('delPass').hidden = !CLOUD || !usesPassword(); $('delUser').value = phoneOf(user.email) || user.email || user.uid; };
+$('delBox').onsubmit = async e => {
+  e.preventDefault();
   $('delYes').disabled = true;
   try {
     if (CLOUD) {
       if (usesPassword()) await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, $('delPass').value));
       else await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
-      await db.collection('board').doc(user.uid).delete().catch(() => {});
+      clearTimeout(boardTimer); boardTimer = null;
+      // تفريغ السجل بدل حذفه، لأن قواعد Firestore تسمح بالكتابة ولا تسمح بالحذف
+      await db.collection('board').doc(user.uid).set({});
+      localStorage.removeItem('board:' + user.uid); localStorage.removeItem('notified:' + user.uid);
       await db.collection('users').doc(user.uid).delete();
       await user.delete();
     } else {
@@ -770,22 +946,23 @@ $('delYes').onclick = async () => {
 };
 
 const ERR = {
-  'auth/wrong-password':'كلمة السر غلط',
+  'auth/wrong-password':'كلمة السر خاطئة',
   'auth/missing-password':'اكتب كلمة السر',
-  'auth/popup-blocked':'المتصفح منع نافذة جوجل، افتح الموقع في كروم',
-  'auth/unauthorized-domain':'ضيف دومين الموقع في Firebase (Authorized domains)',
-  'auth/operation-not-allowed':'فعّل طريقة الدخول دي من Firebase',
-  'auth/invalid-credential':'البيانات أو كلمة السر غلط',
-  'auth/email-already-in-use':'الإيميل أو الرقم ده عنده حساب بالفعل',
+  'auth/popup-blocked':'منع المتصفح نافذة جوجل، افتح الموقع في كروم',
+  'auth/unauthorized-domain':'أضف نطاق الموقع في Firebase (Authorized domains)',
+  'auth/operation-not-allowed':'فعل طريقة الدخول هذه من Firebase',
+  'auth/invalid-credential':'البيانات أو كلمة السر خاطئة',
+  'auth/email-already-in-use':'يوجد حساب بهذا البريد أو الرقم بالفعل',
   'auth/weak-password':'كلمة السر ضعيفة',
-  'auth/invalid-email':'اكتب إيميل صحيح أو رقم مصري من 11 رقم',
+  'auth/invalid-email':'اكتب بريدا إلكترونيا صحيحا أو رقما مصريا من 11 رقما',
 };
-const fail = e => say(ERR[e.code] || 'حصلت مشكلة، جرّب تاني');
+const fail = e => say(ERR[e.code] || 'حدثت مشكلة، حاول مرة أخرى');
 async function enter(u) {
+  clearTimeout(boardTimer); boardTimer = null; boardLast = 0;
   user = u; data = null; extra = false; seq++; say('');
   if (!u) { clearInterval(timer); return show('auth'); }
-  try { data = await load(); } catch { return say('تَعَذَّرَ تَحْمِيلُ حِسَابِكَ. حَدِّثِ الصَّفْحَةَ.'); }
-  if (data) { render(); show('home'); schedule(); needName(); say(`أهلا بيك${myName() ? ' يا ' + myName() : ''}، يلا نبدأ يوم جديد بحماس: وردك وصلاتك 🤍`); } else show('plan');
+  try { data = await load(); } catch { return say('تعذر تحميل حسابك. حدث الصفحة.'); }
+  if (data) { render(); show('home'); schedule(); needName(); queueBoard(); warmQuran(); say(`أهلا بك${myName() ? ' يا ' + myName() : ''}، لنبدأ يوما جديدا بحماس: وردك وصلاتك 🤍`); } else show('plan');
 }
 $('authForm').onsubmit = e => {
   e.preventDefault();
@@ -796,23 +973,29 @@ $('authForm').onsubmit = e => {
 $('signup').onclick = () => {
   if (!$('authForm').reportValidity()) return;
   if (!CLOUD) return $('authForm').requestSubmit();
-  if ($('password').value.length < 6) return say('كلمة السر لازم 6 حروف على الأقل');
-  auth.createUserWithEmailAndPassword(loginId(), $('password').value).catch(fail);
+  if ($('password').value.length < 6) return say('يجب ألا تقل كلمة السر عن 6 أحرف');
+  const id = loginId();
+  auth.createUserWithEmailAndPassword(id, $('password').value).then(({user:u}) => {
+    if (phoneOf(id)) return;
+    return u.sendEmailVerification().then(() => say('أرسلنا رابط تأكيد إلى بريدك الإلكتروني.'),
+      () => say('تم إنشاء الحساب، لكن تعذر إرسال رابط التأكيد.'));
+  }).catch(fail);
 };
 $('reset').onclick = () => {
-  if (!CLOUD) return say('وضع التجربة مافيهوش كلمة سر.');
-  if (!$('email').value) return say('اكتب الإيميل الأول');
-  if (phoneOf(loginId())) return say('حساب رقم التليفون مفيهوش استرجاع لكلمة السر.');
-  auth.sendPasswordResetEmail(loginId()).then(() => say('بعتنالك رابط على الإيميل')).catch(fail);
+  if (!CLOUD) return say('لا توجد كلمة سر في وضع التجربة.');
+  if (!$('email').value) return say('اكتب بريدك الإلكتروني أولا');
+  if (phoneOf(loginId())) return say('لا يمكن استرجاع كلمة السر لحساب مسجل برقم هاتف.');
+  auth.sendPasswordResetEmail(loginId()).then(() => say('أرسلنا رابطا إلى بريدك الإلكتروني')).catch(fail);
 };
 $('logout').onclick = async () => {
   if (CLOUD) {
-    if (data?.fcmToken) { data.fcmToken = ''; await save().catch(()=>{}); }
+    if (navigator.onLine) await Promise.race([flushBoard().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
     auth.signOut();
   } else { localStorage.removeItem('werd:user'); enter(null); }
 };
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+loadPrayers();
 $('demo').hidden = CLOUD;
 if (CLOUD) auth.onAuthStateChanged(enter);
 else { const u = localStorage.getItem('werd:user'); enter(u ? {uid:u} : null); }
