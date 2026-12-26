@@ -67,9 +67,9 @@ input{background:var(--card2);cursor:text}
 .mini{display:flex;align-items:center;gap:12px;border-radius:40px;padding:8px 10px;margin:0 8px 10px}
 .mini i{width:48px;height:48px;border-radius:14px;background:linear-gradient(160deg,#17498a,#081c3d);display:grid;place-items:center;color:#f3d68b}
 .mini div{flex:1;line-height:1.5}.mini small{display:block;color:var(--muted)}
-nav{position:relative;display:grid;grid-template-columns:repeat(5,1fr);border-radius:44px;padding:6px}
-nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;font-size:.95rem;line-height:1.5;padding:8px 0;font-weight:700}
-.lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/5);border-radius:40px;background:var(--edge);transform:translateX(calc(var(--i,0) * -100%));transition:transform .42s cubic-bezier(.3,1.6,.45,1)}
+nav{position:relative;display:grid;grid-template-columns:repeat(6,1fr);border-radius:44px;padding:6px}
+nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;font-size:.8rem;line-height:1.5;padding:8px 0;font-weight:700}
+.lens{position:absolute;top:6px;bottom:6px;right:6px;width:calc((100% - 12px)/6);border-radius:40px;background:var(--edge);transform:translateX(calc(var(--i,0) * -100%));transition:transform .42s cubic-bezier(.3,1.6,.45,1)}
 .lens.move{animation:squish .42s}
 @keyframes squish{45%{scale:1.28 1.22;box-shadow:inset 3px 0 8px rgba(90,180,255,.55),inset -3px 0 8px rgba(255,150,90,.55)}}
 .confetti{position:fixed;left:50%;top:60%;width:9px;height:14px;border-radius:3px;z-index:9;pointer-events:none;animation:pop .9s cubic-bezier(.1,.8,.4,1) forwards}
@@ -81,7 +81,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
 <div class="app">
   <div class="top">
     <button type="button" class="pill text" id="statsBtn" hidden>إِنْجَازِي</button>
-    <span></span>
+    <button type="button" class="pill text" id="quranBtn" hidden>القرآن الكريم</button>
     <button type="button" class="pill" id="theme" aria-label="الوضع الليلي والنهاري"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
   </div>
   <h1 id="title">وِرْدٌ يَوْمِيٌّ</h1>
@@ -123,6 +123,12 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
   </section>
 
   <section id="v-lib" class="view" hidden><div id="lib"></div></section>
+
+  <section id="v-quran" class="view" hidden><div id="qbox"></div></section>
+  <section id="v-search" class="view" hidden>
+    <form id="searchForm"><input id="q" type="search" placeholder="اكتب كلمة، مثلا: الحمد لله" required><button class="btn">بحث</button></form>
+    <div id="results"></div>
+  </section>
 
   <section id="v-plan" class="view" hidden>
     <form id="setupForm">
@@ -272,22 +278,90 @@ const surah = x => open_(`${API}/${x.number}/editions/quran-uthmani,ar.muyassar,
   })];
 });
 
+// ---------- القرآن والبحث ----------
+let quran = null, qSeq = 0;
+const getQuran = async () => quran || (quran = (await getJSON('https://api.alquran.cloud/v1/quran/quran-simple')).data.surahs);
+const letters = {'أ':'ا','إ':'ا','آ':'ا','ٱ':'ا','ى':'ي','ة':'ه'};
+// النص من غير تشكيل، مع مكان كل حرف في الأصل
+function plain(text) {
+  let out = ''; const at = [];
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\uFEFF]/.test(c)) continue;
+    out += letters[c] || c; at.push(i);
+  }
+  return {out, at};
+}
+function marked(text, key) {
+  const d = el('span'), {out, at} = plain(text);
+  let last = 0, i = key ? out.indexOf(key) : -1;
+  while (i >= 0) {
+    const from = at[i], to = at[i + key.length] ?? text.length;
+    d.append(text.slice(last, from), el('mark', text.slice(from, to)));
+    last = to; i = out.indexOf(key, i + key.length);
+  }
+  d.append(text.slice(last));
+  return d;
+}
+async function openQuran(n, ayah, key) {
+  const mine = ++qSeq, box = $('qbox');
+  show('quran'); box.replaceChildren(el('p','جار التحميل…'));
+  try {
+    const all = await getQuran();
+    if (mine !== qSeq) return;
+    if (!n) return box.replaceChildren(...all.map(x => {
+      const b = el('button', `${ar(x.number)} - ${x.name}`, 'btn soft'); b.type = 'button'; b.onclick = () => openQuran(x.number); return b;
+    }));
+    const x = all[n - 1], page = el('div','','card quran');
+    const back = el('button', key ? 'رجوع لنتائج البحث' : 'رجوع لفهرس السور', 'btn link');
+    back.type = 'button'; back.onclick = () => key ? show('search') : openQuran();
+    let target;
+    for (const a of x.ayahs) {
+      const v = marked(a.text, a.numberInSurah === ayah ? key : '');
+      if (a.numberInSurah === ayah) target = v;
+      page.append(v, el('span', ` ﴿${ar(a.numberInSurah)}﴾ `, 'num'));
+    }
+    box.replaceChildren(back, el('div', x.name, 'surah'), page);
+    target?.scrollIntoView({block:'center'});
+  } catch { if (mine === qSeq) box.replaceChildren(el('p','تعذر التحميل، اتأكد من النت وجرب تاني.','note')); }
+}
+$('quranBtn').onclick = () => { say(''); openQuran(); };
+$('searchForm').onsubmit = async e => {
+  e.preventDefault();
+  const key = plain($('q').value.trim()).out, box = $('results');
+  if (!key) return;
+  box.replaceChildren(el('p','جار البحث…'));
+  try {
+    const hits = [];
+    for (const x of await getQuran()) for (const a of x.ayahs) if (plain(a.text).out.includes(key)) hits.push([x, a]);
+    box.replaceChildren(el('p', `عدد الآيات: ${ar(hits.length)}`, 'muted'), ...hits.slice(0,300).map(([x, a]) => {
+      const row = el('div','','card'); row.style.cursor = 'pointer';
+      row.append(el('small', `${x.name} - آية ${ar(a.numberInSurah)}`, 'muted'), el('br'), marked(a.text, key));
+      row.onclick = () => openQuran(x.number, a.numberInSurah, key);
+      return row;
+    }));
+    if (hits.length > 300) box.append(el('p','معروض أول ٣٠٠ نتيجة، اكتب كلمة أدق.','note'));
+  } catch { box.replaceChildren(el('p','تعذر البحث، اتأكد من النت.','note')); }
+};
+
 // ---------- التنقل ----------
 const TABS = [
   ['home','الرَّئِيسِيَّةُ','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="currentColor"/>'],
   ['read','وِرْدِي','<path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/>'],
   ['lib','المَكْتَبَةُ','<path d="M4 4h4v16H4zM10 4h4v16h-4zM16 5l4-1 1 16-4 1z"/>'],
+  ['search','البَحْثُ','<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>'],
   ['plan','الخُطَّةُ','<rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/>'],
   ['settings','الإِعْدَادَاتُ','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
 ];
-const TITLES = {auth:'وِرْدٌ يَوْمِيٌّ', home:'الرَّئِيسِيَّةُ', read:'وِرْدُ اليَوْمِ', plan:'خُطَّتُكَ', lib:'المَكْتَبَةُ', settings:'الإِعْدَادَاتُ'};
+const TITLES = {auth:'وِرْدٌ يَوْمِيٌّ', home:'الرَّئِيسِيَّةُ', read:'وِرْدُ اليَوْمِ', plan:'خُطَّتُكَ', lib:'المَكْتَبَةُ', quran:'القُرْآنُ الكَرِيمُ', search:'البَحْثُ', settings:'الإِعْدَادَاتُ'};
 function show(v) {
   tab = v;
   Object.keys(TITLES).forEach(k => $('v-' + k).hidden = k !== v);
   $('title').textContent = TITLES[v];
   $('dock').hidden = !data || v === 'auth';
   $('statsBtn').hidden = !data || v !== 'home';
-  $('mini').hidden = v === 'read' || v === 'plan' || v === 'lib';
+  $('mini').hidden = v === 'read' || v === 'plan' || v === 'lib' || v === 'quran' || v === 'search';
+  $('quranBtn').hidden = !data || v === 'auth';
   player.pause(); if (v === 'lib') libHome();
   $('firstTime').hidden = !!data;
   const i = TABS.findIndex(t => t[0] === v), lens = $('lens');
