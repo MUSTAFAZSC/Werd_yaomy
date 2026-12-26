@@ -90,10 +90,11 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
 
   <section id="v-auth" class="view card" hidden>
     <form id="authForm">
-      <input id="email" type="email" placeholder="البَرِيدُ الإِلِكْتُرُونِيُّ" autocomplete="email" required>
+      <input id="email" type="text" placeholder="الإيميل أو رقم التليفون" autocomplete="username" required>
       <input id="password" type="password" placeholder="كَلِمَةُ السِّرِّ (6 أَحْرُفٍ)" minlength="6" autocomplete="current-password">
       <button class="btn">دُخُولٌ</button>
       <button type="button" class="btn soft" id="signup">إِنْشَاءُ حِسَابٍ جَدِيدٍ</button>
+      <button type="button" class="btn soft" id="google">الدخول بحساب جوجل</button>
       <button type="button" class="btn link" id="reset">نَسِيتُ كَلِمَةَ السِّرِّ</button>
     </form>
   </section>
@@ -131,12 +132,25 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
   </section>
 
   <section id="v-settings" class="view" hidden>
+    <form class="card" id="profileForm">
+      <input id="pName" placeholder="الاسم" autocomplete="name" maxlength="60">
+      <input id="pPhone" type="tel" placeholder="رقم التليفون">
+      <input id="pEmail" type="email" placeholder="الإيميل للتواصل">
+      <input id="pGov" placeholder="المحافظة">
+      <input id="pCity" placeholder="المدينة">
+      <button class="btn">حفظ البيانات</button>
+    </form>
     <div class="card">
       <label>مَوْعِدُ التَّذْكِيرِ<input id="time" type="time"></label>
       <button type="button" class="btn soft" id="notify">فَعِّلِ الإِشْعَارَاتِ</button>
       <a class="btn soft" id="gcal" target="_blank" rel="noopener">تَذْكِيرٌ فِي تَقْوِيمِ جُوجِلَ</a>
     </div>
-    <div class="card"><button type="button" class="btn link" id="logout">تَسْجِيلُ الخُرُوجِ</button></div>
+    <div class="card"><button type="button" class="btn link" id="logout">تَسْجِيلُ الخُرُوجِ</button><button type="button" class="btn link" id="del" style="color:#ff6b6b">مسح الحساب نهائيا</button>
+      <div id="delBox" hidden>
+        <p>هيتمسح تقدمك وبياناتك ومش هترجع.</p>
+        <input id="delPass" type="password" placeholder="اكتب كلمة السر للتأكيد" autocomplete="current-password">
+        <button type="button" class="btn" id="delYes" style="background:#c0392b;color:#fff">أيوه، امسح حسابي</button>
+      </div></div>
   </section>
 </div>
 
@@ -215,6 +229,14 @@ function show(v) {
     lens.style.setProperty('--i', i);
     lens.classList.remove('move'); void lens.offsetWidth; lens.classList.add('move');
   }
+  $('delBox').hidden = true; $('delPass').value = '';
+  if (v === 'settings' && data) {
+    const p = data.profile || {};
+    $('pName').value = p.name || user.displayName || '';
+    $('pPhone').value = p.phone || phoneOf(user.email);
+    $('pEmail').value = p.email || (phoneOf(user.email) ? '' : user.email || (CLOUD ? '' : user.uid));
+    $('pGov').value = p.gov || ''; $('pCity').value = p.city || '';
+  }
   scrollTo(0, 0);
 }
 async function go(v) {
@@ -285,7 +307,7 @@ async function loadReading() {
   if (data.lastDone === today() && !extra) {
     const more = el('button','اقْرَأْ وِرْدًا إِضَافِيًّا','btn soft');
     more.onclick = () => { extra = true; loadReading(); };
-    box.replaceChildren(el('h2','تَقَبَّلَ اللهُ 🤲'), el('p','أَتْمَمْتَ وِرْدَ اليَوْمِ. نَلْقَاكَ غَدًا.'), more);
+    box.replaceChildren(el('h2','تَقَبَّلَ اللهُ 🤲'), el('p', `بارك الله فيك${myName() ? ' يا ' + myName() : ''}، ورزقك من كل كرمه. أتممت ورد اليوم، نلقاك غدا.`), more);
     $('done').hidden = true; return;
   }
   $('done').hidden = false; $('done').disabled = true;
@@ -410,22 +432,65 @@ $('notify').onclick = async () => {
   schedule();
 };
 
+// ---------- الحساب ----------
+const PHONE_DOMAIN = '@phone.example.com';
+const latin = t => t.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const loginId = () => {
+  const v = latin($('email').value).toLowerCase(), n = v.replace(/[\s-]/g,'').replace(/^\+?20(?=1)/,'0');
+  return /^01\d{9}$/.test(n) ? n + PHONE_DOMAIN : v;
+};
+const phoneOf = e => e && e.endsWith(PHONE_DOMAIN) ? e.split('@')[0] : '';
+const myName = () => (data?.profile?.name || user?.displayName || '').split(' ')[0];
+$('google').onclick = () => {
+  if (!CLOUD) return say('الدخول بجوجل محتاج إعدادات Firebase.');
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(fail);
+};
+$('profileForm').onsubmit = async e => {
+  e.preventDefault();
+  const f = id => $(id).value.trim();
+  data.profile = {name:f('pName'), phone:f('pPhone'), email:f('pEmail'), gov:f('pGov'), city:f('pCity')};
+  try { await save(); say('تم حفظ بياناتك ✓'); } catch { say('البيانات ما اتحفظتش، اتأكد من النت.'); }
+  scrollTo(0,0);
+};
+const usesPassword = () => user.providerData?.some(p => p.providerId === 'password');
+$('del').onclick = () => { $('delBox').hidden = false; $('delPass').hidden = !CLOUD || !usesPassword(); };
+$('delYes').onclick = async () => {
+  $('delYes').disabled = true;
+  try {
+    if (CLOUD) {
+      if (usesPassword()) await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, $('delPass').value));
+      else await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
+      await db.collection('users').doc(user.uid).delete();
+      await user.delete();
+    } else {
+      localStorage.removeItem('werd:' + user.uid); localStorage.removeItem('werd:user'); enter(null);
+    }
+    say('تم مسح الحساب.');
+  } catch (e) { fail(e); }
+  $('delYes').disabled = false; scrollTo(0,0);
+};
+
 const ERR = {
-  'auth/invalid-credential':'الإيميل أو كلمة السر غلط',
-  'auth/email-already-in-use':'الإيميل ده عنده حساب بالفعل',
+  'auth/wrong-password':'كلمة السر غلط',
+  'auth/missing-password':'اكتب كلمة السر',
+  'auth/popup-blocked':'المتصفح منع نافذة جوجل، افتح الموقع في كروم',
+  'auth/unauthorized-domain':'ضيف دومين الموقع في Firebase (Authorized domains)',
+  'auth/operation-not-allowed':'فعّل طريقة الدخول دي من Firebase',
+  'auth/invalid-credential':'البيانات أو كلمة السر غلط',
+  'auth/email-already-in-use':'الإيميل أو الرقم ده عنده حساب بالفعل',
   'auth/weak-password':'كلمة السر ضعيفة',
-  'auth/invalid-email':'الإيميل مش صحيح',
+  'auth/invalid-email':'اكتب إيميل صحيح أو رقم مصري من 11 رقم',
 };
 const fail = e => say(ERR[e.code] || 'حصلت مشكلة، جرّب تاني');
 async function enter(u) {
   user = u; data = null; extra = false; seq++; say('');
   if (!u) { clearInterval(timer); return show('auth'); }
   try { data = await load(); } catch { return say('تَعَذَّرَ تَحْمِيلُ حِسَابِكَ. حَدِّثِ الصَّفْحَةَ.'); }
-  if (data) { render(); show('home'); schedule(); } else show('plan');
+  if (data) { render(); show('home'); schedule(); say(`أهلا بيك${myName() ? ' يا ' + myName() : ''}، يلا نبدأ يوم جديد بحماس: وردك وصلاتك 🤍`); } else show('plan');
 }
 $('authForm').onsubmit = e => {
   e.preventDefault();
-  const email = $('email').value.trim().toLowerCase();
+  const email = loginId();
   if (CLOUD) auth.signInWithEmailAndPassword(email, $('password').value).catch(fail);
   else { localStorage.setItem('werd:user', email); enter({uid:email}); }
 };
@@ -433,12 +498,13 @@ $('signup').onclick = () => {
   if (!$('authForm').reportValidity()) return;
   if (!CLOUD) return $('authForm').requestSubmit();
   if ($('password').value.length < 6) return say('كلمة السر لازم 6 حروف على الأقل');
-  auth.createUserWithEmailAndPassword($('email').value.trim(), $('password').value).catch(fail);
+  auth.createUserWithEmailAndPassword(loginId(), $('password').value).catch(fail);
 };
 $('reset').onclick = () => {
   if (!CLOUD) return say('وضع التجربة مافيهوش كلمة سر.');
   if (!$('email').value) return say('اكتب الإيميل الأول');
-  auth.sendPasswordResetEmail($('email').value).then(() => say('بعتنالك رابط على الإيميل')).catch(fail);
+  if (phoneOf(loginId())) return say('حساب رقم التليفون مفيهوش استرجاع لكلمة السر.');
+  auth.sendPasswordResetEmail(loginId()).then(() => say('بعتنالك رابط على الإيميل')).catch(fail);
 };
 $('logout').onclick = async () => {
   if (CLOUD) {
