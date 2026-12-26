@@ -1,12 +1,10 @@
-// سيب القيم فاضية = وضع التجربة (الحفظ على الجهاز بس).
-// بعد ما تعمل مشروع Firebase حط القيم بتاعتك هنا (الخطوات في README.md)
 self.WERD_CONFIG = {
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyCiuOIyAtg0rEmJQmUTwk5M--ry8O6XVjw",
+    authDomain: "werdyaomy.firebaseapp.com",
+    projectId: "werdyaomy",
+    messagingSenderId: "787373145359",
+    appId: "1:787373145359:web:7d651e87c599846cf8127a"
   },
-  vapidKey: ""   // من Cloud Messaging > Web Push certificates
+  vapidKey: ""
 };
