@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ورد يومي | Werd Yawmi</title>
+<meta name="theme-color" content="#12463a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>ورد يومي</h1><small>Werd Yawmi</small></header>
+<main>
+  <p id="demo" class="note" hidden>وضع التجربة: التقدم محفوظ على الجهاز ده بس، من غير حساب حقيقي.</p>
+  <p id="msg" class="note" role="alert" hidden></p>
+
+  <section id="auth" class="card" hidden>
+    <h2>سجّل دخولك</h2>
+    <form id="authForm">
+      <input id="email" type="email" placeholder="الإيميل" autocomplete="email" required>
+      <input id="password" type="password" placeholder="كلمة السر (6 حروف على الأقل)" minlength="6" autocomplete="current-password">
+      <button>دخول</button>
+      <button type="button" id="signup" class="alt">إنشاء حساب جديد</button>
+      <button type="button" id="reset" class="link">نسيت كلمة السر</button>
+    </form>
+  </section>
+
+  <section id="setup" class="card" hidden>
+    <h2>اختار وردك اليومي</h2>
+    <form id="setupForm">
+      <div id="plans"></div>
+      <label>تبدأ من صفحة (1 - 604)
+        <input id="startPage" type="number" min="1" max="604" value="1" required></label>
+      <label>ميعاد التذكير
+        <input id="time" type="time" value="08:00" required></label>
+      <button>ابدأ</button>
+    </form>
+  </section>
+
+  <section id="home" hidden>
+    <div class="stats">
+      <div><b id="streak">0</b><span>أيام متتالية</span></div>
+      <div><b id="days">0</b><span>يوم قراءة</span></div>
+      <div><b id="khatmas">0</b><span>ختمات</span></div>
+    </div>
+    <progress id="bar" max="100" value="0"></progress>
+    <article id="reading" class="card"></article>
+    <button id="done">✓ قرأت الورد</button>
+    <div class="card">
+      <h3>التذكير اليومي</h3>
+      <button id="notify" class="alt">فعّل الإشعارات</button>
+      <a id="gcal" class="btn alt" target="_blank" rel="noopener">ضيف تذكير يومي في تقويم جوجل</a>
+    </div>
+    <button id="change" class="link">تغيير الورد أو الميعاد</button>
+    <button id="logout" class="link">تسجيل خروج</button>
+  </section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

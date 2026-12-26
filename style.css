@@ -1,0 +1,23 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:Cairo,sans-serif;background:#f6f1e4;color:#1d2b27}
+header{background:#12463a;color:#f6f1e4;text-align:center;padding:16px}
+header h1{margin:0;font-size:1.7rem}header small{color:#d8b766}
+main{max-width:640px;margin:auto;padding:16px}
+.card{background:#fffdf7;border:1px solid #e4d9bb;border-radius:16px;padding:18px;margin-bottom:14px}
+.note{background:#fff1c9;border-radius:10px;padding:10px}
+input,button,.btn{font:inherit;width:100%;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #cfc3a0;display:block;text-align:center}
+button,.btn{background:#12463a;color:#fff;cursor:pointer;border:0;font-weight:600;text-decoration:none}
+.alt{background:#d8b766;color:#1d2b27}
+.link{background:none;color:#12463a;text-decoration:underline}
+button:disabled{opacity:.55;cursor:default}
+#plans label{display:flex;gap:10px;padding:10px;border:1px solid #e4d9bb;border-radius:10px;margin:6px 0}
+#plans input{width:auto;margin:0}
+.stats{display:flex;gap:8px;margin-bottom:8px}
+.stats div{flex:1;background:#fffdf7;border-radius:12px;text-align:center;padding:8px}
+.stats b{display:block;font-size:1.5rem;color:#12463a}
+progress{width:100%;accent-color:#d8b766;margin-bottom:10px}
+.quran{font-family:'Amiri Quran',serif;font-size:1.65rem;line-height:2.5;text-align:justify}
+.surah{text-align:center;color:#8a6d1f;border-block:1px solid #e4d9bb;margin:12px 0}
+.num{color:#8a6d1f;font-size:1.1rem}
+.hadith{line-height:2;border-top:2px dashed #d8b766;margin-top:18px;padding-top:8px}
