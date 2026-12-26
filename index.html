@@ -105,7 +105,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
       <div><span class="muted" id="heroSub"></span><h3 id="heroTitle"></h3><button type="button" class="btn" data-go="read">▶ تَابِعِ القِرَاءَةَ</button></div>
     </div>
     <h2>مواقيت الصلاة في القاهرة</h2>
-    <div class="card" id="prayers">جار التحميل…</div>
+    <div class="card"><div id="prayers">جار التحميل…</div><p id="pStreak" class="muted" style="text-align:center;margin:8px 0 0"></p></div>
     <h2>اخْتَرْ خُطَّتَكَ</h2>
     <div class="rail" id="rail"></div>
     <h2 id="statsHead">إِنْجَازُكَ</h2>
@@ -126,7 +126,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
 
   <section id="v-quran" class="view" hidden><div id="qbox"></div></section>
   <section id="v-search" class="view" hidden>
-    <form id="searchForm"><input id="q" type="search" placeholder="اكتب كلمة، مثلا: الحمد لله" required><button class="btn">بحث</button></form>
+    <form id="searchForm"><input id="q" type="search" placeholder="اسم سورة أو كلمة من آية" required><button class="btn">بحث</button></form>
     <div id="results"></div>
   </section>
 
@@ -230,9 +230,17 @@ async function loadPrayers() {
     $('prayers').replaceChildren(...Object.entries(PRAYERS).map(([k, name]) => {
       const row = el('div'); row.style.cssText = 'display:flex;justify-content:space-between';
       row.append(el('span', name), el('b', time12(t[k])));
+      if (k !== 'Sunrise') {
+        const box = el('input'); box.type = 'checkbox'; box.dataset.p = k;
+        box.setAttribute('aria-label', 'صليت ' + name);
+        box.style.cssText = 'width:26px;height:26px;min-height:0;margin:0 0 0 10px;padding:0;accent-color:#e9c46a;flex:none';
+        box.onchange = () => markPrayer(k, box.checked);
+        row.prepend(box);
+      } else row.style.paddingInlineStart = '36px';
+      row.style.alignItems = 'center'; row.querySelector('span').style.marginInlineEnd = 'auto';
       return row;
     }));
-    prayerDay = day;
+    prayerDay = day; paintPrayers();
   } catch { $('prayers').textContent = 'تعذر تحميل المواقيت، اتأكد من النت.'; }
 }
 loadPrayers();
@@ -251,7 +259,7 @@ const btn = (text, fn, cls = 'btn soft') => { const b = el('button', text, cls);
 const put = (...x) => { $('lib').replaceChildren(...x); scrollTo(0,0); };
 function libHome() {
   libSeq++; player.pause();
-  put(btn('أذكار الصباح والمساء', adhkar), btn('فولدرات الأحاديث', folders), btn('فهرس السور: التفسير والاستماع', index));
+  put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('فولدرات الأحاديث', folders), btn('فهرس السور: التفسير والاستماع', index));
 }
 async function open_(url, draw) {
   const mine = ++libSeq, back = btn('رجوع للمكتبة', libHome, 'btn link');
@@ -261,7 +269,10 @@ async function open_(url, draw) {
     if (mine === libSeq) put(back, ...draw(j));
   } catch { if (mine === libSeq) put(back, el('p','تعذر التحميل، اتأكد من النت وجرب تاني.','note')); }
 }
-const adhkar = () => open_('https://api.islamic.app/v1/dhikr/morning', j => j.data.duas.map(d => el('div', d.ar.text, 'card')));
+const times = n => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : `${ar(n)} ${n <= 10 ? 'مرات' : 'مرة'}`;
+const adhkar = type => open_('https://cdn.jsdelivr.net/gh/Seen-Arabic/Morning-And-Evening-Adhkar-DB@main/ar.json', j =>
+  [el('h2', type === 1 ? 'أذكار الصباح' : 'أذكار المساء'),
+   ...j.filter(d => +d.type === 0 || +d.type === type).map(d => el('div', `${d.content} (${times(+d.count || 1)})`, 'card'))]);
 function folders() {
   libSeq++;
   put(btn('رجوع للمكتبة', libHome, 'btn link'), ...FOLDERS.map(([name, path]) => btn(name, () =>
@@ -309,9 +320,15 @@ async function openQuran(n, ayah, key) {
   try {
     const all = await getQuran();
     if (mine !== qSeq) return;
-    if (!n) return box.replaceChildren(...all.map(x => {
+    if (!n) {
+      const form = el('form'), input = el('input'), go_ = el('button', 'بحث', 'btn');
+      input.type = 'search'; input.placeholder = 'اسم سورة أو كلمة من آية'; input.required = true;
+      form.append(input, go_);
+      form.onsubmit = e => { e.preventDefault(); $('q').value = input.value; show('search'); $('searchForm').requestSubmit(); };
+      return box.replaceChildren(form, ...all.map(x => {
       const b = el('button', `${ar(x.number)} - ${x.name}`, 'btn soft'); b.type = 'button'; b.onclick = () => openQuran(x.number); return b;
     }));
+    }
     const x = all[n - 1], page = el('div','','card quran');
     const back = el('button', key ? 'رجوع لنتائج البحث' : 'رجوع لفهرس السور', 'btn link');
     back.type = 'button'; back.onclick = () => key ? show('search') : openQuran();
@@ -334,7 +351,10 @@ $('searchForm').onsubmit = async e => {
   try {
     const hits = [];
     for (const x of await getQuran()) for (const a of x.ayahs) if (plain(a.text).out.includes(key)) hits.push([x, a]);
-    box.replaceChildren(el('p', `عدد الآيات: ${ar(hits.length)}`, 'muted'), ...hits.slice(0,300).map(([x, a]) => {
+    const names = (await getQuran()).filter(x => plain(x.name).out.includes(key)).map(x => {
+      const b = el('button', x.name, 'btn soft'); b.type = 'button'; b.onclick = () => openQuran(x.number); return b;
+    });
+    box.replaceChildren(...names, el('p', `عدد الآيات: ${ar(hits.length)}`, 'muted'), ...hits.slice(0,300).map(([x, a]) => {
       const row = el('div','','card'); row.style.cursor = 'pointer';
       row.append(el('small', `${x.name} - آية ${ar(a.numberInSurah)}`, 'muted'), el('br'), marked(a.text, key));
       row.onclick = () => openQuran(x.number, a.numberInSurah, key);
@@ -343,6 +363,48 @@ $('searchForm').onsubmit = async e => {
     if (hits.length > 300) box.append(el('p','معروض أول ٣٠٠ نتيجة، اكتب كلمة أدق.','note'));
   } catch { box.replaceChildren(el('p','تعذر البحث، اتأكد من النت.','note')); }
 };
+
+// ---------- متابعة الصلاة ----------
+const cairoKey = d => d.toLocaleDateString('en-CA', {timeZone:'Africa/Cairo'});
+const fullDay = k => (data?.prayed?.[k]?.length || 0) === 5;
+function paintPrayers() {
+  const done = data?.prayed?.[cairoKey(new Date())] || [];
+  document.querySelectorAll('[data-p]').forEach(b => b.checked = done.includes(b.dataset.p));
+  let t = Date.now(), n = 0;
+  if (!fullDay(cairoKey(new Date(t)))) t -= 864e5;
+  while (fullDay(cairoKey(new Date(t)))) { n++; t -= 864e5; }
+  $('pStreak').textContent = `أيام متتالية بكل الفروض: ${ar(n)}`;
+}
+async function markPrayer(k, on) {
+  if (!data) return;
+  const day = cairoKey(new Date()), set = new Set(data.prayed?.[day] || []);
+  on ? set.add(k) : set.delete(k);
+  data.prayed = {...data.prayed, [day]:[...set]};
+  paintPrayers();
+  if (on && set.size === 5) showDua(day);
+  try { await save(); } catch { say('الصلاة ما اتحفظتش، اتأكد من النت.'); }
+}
+// أدعية من القرآن: [السورة، الآية]
+const AYAT = [[3,8],[14,40],[14,41],[3,193],[3,194],[60,5],[3,53],[2,128],[17,80],[23,118],[3,9]];
+const DUAS = ['تقبل الله صلاتك، وجعلها نورا لك في قلبك وطريقك.', 'ربنا يشرح صدرك وييسر لك أمرك ويرضى عنك.',
+  'ربنا يثبتك على طاعته ويزيدك قربا منه.', 'ربنا يبارك لك في وقتك ورزقك وأهلك.', 'ربنا يطمن قلبك ويفرج همك ويستجيب دعاءك.',
+  'ربنا يحفظك ويحفظ أحبابك من كل سوء.', 'ربنا يكتب لك الخير حيث كان ويرضيك به.', 'ربنا يرزقك الخشوع وحلاوة الإيمان.',
+  'ربنا يغفر لك ولوالديك ويجمعكم في جنته.', 'ربنا يجعل غدك أحسن من يومك ويعينك على ذكره وشكره.'];
+async function showDua(day) {
+  const i = Math.floor(Date.parse(day) / 864e5) % (AYAT.length + DUAS.length);
+  let text = DUAS[i % DUAS.length];
+  if (i < AYAT.length) try {
+    const [sn, an] = AYAT[i];
+    text = (await getQuran())[sn - 1].ayahs[an - 1].text;
+  } catch {}
+  const veil = el('div'), card = el('div','','card'), close = el('button','آمين','btn');
+  veil.setAttribute('role','dialog');
+  veil.style.cssText = 'position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.75);display:grid;place-items:center;padding:24px';
+  card.style.cssText = 'max-width:420px;text-align:center';
+  close.type = 'button'; close.onclick = () => veil.remove();
+  card.append(el('h2', `تقبل الله${myName() ? ' يا ' + myName() : ''} 🤲`), el('p','أتممت صلواتك الخمس النهارده'), el('p', text), close);
+  veil.append(card); document.body.append(veil);
+}
 
 // ---------- التنقل ----------
 const TABS = [
@@ -440,6 +502,7 @@ function render() {
     return el('span', ar(d.getDate()), data.doneDates.includes(d.toLocaleDateString('en-CA')) ? 'on' : '');
   }));
   $('time').value = data.time; $('gcal').href = calendarLink();
+  paintPrayers();
   loadReading();
 }
 async function loadReading() {
