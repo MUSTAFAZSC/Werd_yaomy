@@ -1,11 +1,11 @@
 const PLANS = [
-  {id:'p1',  label:'صفحة من القرآن',          unit:'page', n:1, hadith:false},
-  {id:'p1h', label:'صفحة + حديث',             unit:'page', n:1, hadith:true},
-  {id:'p2',  label:'صفحتين من القرآن',        unit:'page', n:2, hadith:false},
-  {id:'p2h', label:'صفحتين + حديث',           unit:'page', n:2, hadith:true},
-  {id:'p3',  label:'3 صفحات من القرآن',       unit:'page', n:3, hadith:false},
-  {id:'r1',  label:'ربع حزب من القرآن',       unit:'quarter', n:1, hadith:false},
-  {id:'r1h', label:'ربع حزب + حديث',          unit:'quarter', n:1, hadith:true},
+  {id:'p1',  label:'صَفْحَةٌ مِنَ القُرْآنِ',          unit:'page', n:1, hadith:false},
+  {id:'p1h', label:'صَفْحَةٌ + حَدِيثٌ',             unit:'page', n:1, hadith:true},
+  {id:'p2',  label:'صَفْحَتَانِ مِنَ القُرْآنِ',        unit:'page', n:2, hadith:false},
+  {id:'p2h', label:'صَفْحَتَانِ + حَدِيثٌ',           unit:'page', n:2, hadith:true},
+  {id:'p3',  label:'ثَلَاثُ صَفَحَاتٍ',       unit:'page', n:3, hadith:false},
+  {id:'r1',  label:'رُبْعُ حِزْبٍ',       unit:'quarter', n:1, hadith:false},
+  {id:'r1h', label:'رُبْعُ حِزْبٍ + حَدِيثٌ',          unit:'quarter', n:1, hadith:true},
 ];
 const MAX = {page:604, quarter:240};
 const $ = id => document.getElementById(id);
@@ -53,8 +53,8 @@ async function render() {
   $('gcal').href = calendarLink();
   const box = $('reading');
   if (doneToday && !extra) {
-    box.replaceChildren(el('h2','تقبّل الله 🤲'), el('p','خلصت ورد النهارده. نشوفك بكرة.'));
-    const more = el('button','اقرأ ورد زيادة','alt');
+    box.replaceChildren(el('h2','تَقَبَّلَ اللهُ 🤲'), el('p','أَتْمَمْتَ وِرْدَ اليَوْمِ. نَلْقَاكَ غَدًا.'));
+    const more = el('button','اقْرَأْ وِرْدًا إِضَافِيًّا','alt');
     more.onclick = () => { extra = true; render(); };
     box.append(more);
     $('done').hidden = true;
@@ -117,7 +117,10 @@ $('done').onclick = async () => {
 PLANS.forEach((p, i) => {
   const l = el('label'), r = el('input');
   r.type = 'radio'; r.name = 'plan'; r.value = p.id; r.checked = i === 0;
-  l.append(r, p.label); $('plans').append(l);
+  const ic = el('i', '', 'ico ' + ['green','blue','violet','orange','red','gold','green'][i]);
+  ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 6C10 4 6 4 3 5v14c3-1 7-1 9 1 2-2 6-2 9-1V5c-3-1-7-1-9 1zM12 6v14"/></svg>';
+  l.style.setProperty('--d', i);
+  l.append(ic, el('span', p.label), r); $('plans').append(l);
 });
 
 async function currentPage() {
@@ -224,3 +227,21 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.ser
 $('demo').hidden = CLOUD;
 if (CLOUD) auth.onAuthStateChanged(enter);
 else { const u = localStorage.getItem('werd:user'); enter(u ? {uid:u} : null); }
+
+// ---------- الوضع الليلي ----------
+$('theme').onclick = () => {
+  const root = document.documentElement;
+  const t = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  const apply = () => { root.dataset.theme = t; document.querySelector('meta[name=theme-color]').content = t === 'dark' ? '#07110f' : '#eef3ee'; };
+  document.startViewTransition ? document.startViewTransition(apply) : apply();
+  try { localStorage.setItem('theme', t); } catch {}
+};
+// احتفال بعد إتمام الورد
+$('done').addEventListener('click', () => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (let i = 0; i < 40; i++) {
+    const c = el('i', '', 'confetti');
+    c.style.cssText = `--x:${(Math.random()-.5)*360}px;--y:${-Math.random()*420-80}px;background:hsl(${Math.random()*360} 85% 60%)`;
+    document.body.append(c); setTimeout(() => c.remove(), 1000);
+  }
+});
