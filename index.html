@@ -114,6 +114,13 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     </form>
   </section>
 
+  <section id="v-verify" class="view card" hidden>
+    <p>أرسلنا رابط تأكيد إلى <b id="verifyMail" dir="ltr"></b>. افتح الرابط ثم ارجع إلى هنا. إن لم تجد الرسالة فابحث في البريد غير المرغوب فيه.</p>
+    <button type="button" class="btn" id="verified">أكدت بريدي، متابعة</button>
+    <button type="button" class="btn soft" id="resend">إعادة إرسال الرابط</button>
+    <button type="button" class="btn link" id="verifyOut">تسجيل الخروج</button>
+  </section>
+
   <section id="v-home" class="view" hidden>
     <div class="hero">
       <div class="ring" id="ring"><div><b id="pct">0٪</b><small class="muted">من الختمة</small></div></div>
@@ -645,7 +652,7 @@ const TABS = [
   ['plan','الخطة','<rect x="3" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="3" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/><rect x="13.500" y="13.500" width="7.5" height="7.5" rx="2" fill="currentColor"/>'],
   ['settings','الإعدادات','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'],
 ];
-const TITLES = {auth:'ورد يومي', home:'الرئيسية', read:'ورد اليوم', plan:'خطتك', lib:'المكتبة', quran:'القرآن الكريم', search:'البحث', rank:'التصنيف', settings:'الإعدادات'};
+const TITLES = {auth:'ورد يومي', verify:'تأكيد البريد الإلكتروني', home:'الرئيسية', read:'ورد اليوم', plan:'خطتك', lib:'المكتبة', quran:'القرآن الكريم', search:'البحث', rank:'التصنيف', settings:'الإعدادات'};
 function show(v) {
   tab = v;
   Object.keys(TITLES).forEach(k => $('v-' + k).hidden = k !== v);
@@ -922,6 +929,27 @@ $('profileForm').onsubmit = async e => {
   try { await save(); say('تم حفظ بياناتك ✓'); } catch { say('لم تحفظ البيانات، تأكد من الإنترنت.'); }
   scrollTo(0,0);
 };
+// التأكيد إجباري لحسابات البريد الجديدة. الحسابات الأقدم من هذا التاريخ وحسابات الهاتف مستثناة
+const VERIFY_SINCE = Date.parse('2026-12-27T00:00:00Z');
+const mustVerify = u => CLOUD && !u.emailVerified && !phoneOf(u.email) && Date.parse(u.metadata.creationTime) >= VERIFY_SINCE;
+async function checkVerified(quiet) {
+  const u = user;
+  try {
+    await u.reload();
+    if (user !== u || $('v-verify').hidden) return;
+    if (!mustVerify(auth.currentUser)) { await u.getIdToken(true); return enter(auth.currentUser); }
+    if (!quiet) say('لم يتم تأكيد البريد بعد. افتح الرابط الذي أرسلناه أولا.');
+  } catch (e) { if (!quiet) fail(e); }
+}
+$('verified').onclick = () => checkVerified();
+$('resend').onclick = async () => {
+  $('resend').disabled = true;
+  try { await user.sendEmailVerification(); say('أرسلنا رابط تأكيد جديدا إلى بريدك الإلكتروني.'); } catch (e) { fail(e); }
+  $('resend').disabled = false;
+};
+$('verifyOut').onclick = () => auth.signOut();
+// عند الرجوع من البريد نتحقق تلقائيا
+document.addEventListener('visibilitychange', () => { if (!document.hidden && user && !$('v-verify').hidden) checkVerified(true); });
 const usesPassword = () => user.providerData?.some(p => p.providerId === 'password');
 $('del').onclick = () => { $('delBox').hidden = false; $('delPass').hidden = !CLOUD || !usesPassword(); $('delUser').value = phoneOf(user.email) || user.email || user.uid; };
 $('delBox').onsubmit = async e => {
@@ -946,6 +974,8 @@ $('delBox').onsubmit = async e => {
 };
 
 const ERR = {
+  'auth/too-many-requests':'محاولات كثيرة، انتظر قليلا ثم حاول مرة أخرى',
+  'auth/network-request-failed':'تعذر الاتصال، تأكد من الإنترنت',
   'auth/wrong-password':'كلمة السر خاطئة',
   'auth/missing-password':'اكتب كلمة السر',
   'auth/popup-blocked':'منع المتصفح نافذة جوجل، افتح الموقع في كروم',
@@ -961,6 +991,7 @@ async function enter(u) {
   clearTimeout(boardTimer); boardTimer = null; boardLast = 0;
   user = u; data = null; extra = false; seq++; say('');
   if (!u) { clearInterval(timer); return show('auth'); }
+  if (mustVerify(u)) { $('verifyMail').textContent = u.email; return show('verify'); }
   try { data = await load(); } catch { return say('تعذر تحميل حسابك. حدث الصفحة.'); }
   if (data) { render(); show('home'); schedule(); needName(); queueBoard(); warmQuran(); say(`أهلا بك${myName() ? ' يا ' + myName() : ''}، لنبدأ يوما جديدا بحماس: وردك وصلاتك 🤍`); } else show('plan');
 }
