@@ -71,6 +71,11 @@ select{cursor:pointer;text-align-last:center}
 .opt input{appearance:none;width:26px;min-height:0;height:26px;margin:0;padding:0;border-radius:50%;border:2px solid var(--muted);background:none;flex:none}
 .opt input:checked{border:8px solid #e9c46a}
 .quran{font-family:'Amiri Quran',serif;font-size:1.6rem;line-height:2.7;text-align:justify}
+.quran{font-size:var(--qsize,1.6rem)!important;text-align:start}
+.basmala{font-family:'Amiri Quran',serif;text-align:center;font-size:var(--qsize,1.6rem);line-height:2.4}
+.ava{width:96px;height:96px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:2px solid #e9c46a}
+#surahNav{position:fixed;inset-inline:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:9;display:flex;justify-content:space-between;gap:8px}
+#surahNav .btn{width:auto;margin:0;padding-inline:14px;backdrop-filter:blur(12px)}
 .surah{text-align:center;color:#c99a2e;border:1px solid #c99a2e;border-radius:18px;margin:14px 0;font-size:1.35rem}
 .num{color:#c99a2e;font-size:1.1rem}
 .hadith{font-size:1.3rem;line-height:2.2;border-top:1px solid #c99a2e;margin-top:18px}
@@ -97,6 +102,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
     <button type="button" class="pill" id="theme" aria-label="الوضع الليلي والنهاري"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 010 18z" fill="currentColor"/></svg></button>
   </div>
   <div style="display:flex;justify-content:flex-end;margin-top:8px"><button type="button" class="pill" id="rankBtn" aria-label="التصنيف" hidden><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button></div>
+  <button type="button" class="btn soft" id="installBtn" hidden>📲 ثبّت التطبيق على موبايلك</button>
   <h1 id="title">ورد يومي</h1>
   <p id="demo" class="note" hidden>وضع التجربة: التقدم محفوظ على هذا الجهاز فقط.</p>
   <p id="msg" class="note" role="status" aria-live="polite" hidden></p>
@@ -122,6 +128,7 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
   </section>
 
   <section id="v-home" class="view" hidden>
+    <div class="card" id="notice" hidden></div>
     <div class="hero">
       <div class="ring" id="ring"><div><b id="pct">0٪</b><small class="muted">من الختمة</small></div></div>
       <div><span class="muted" id="heroSub"></span><h3 id="heroTitle"></h3><button type="button" class="btn" data-go="read">▶ تابع القراءة</button></div>
@@ -165,6 +172,21 @@ nav button{all:unset;cursor:pointer;position:relative;display:flex;flex-directio
   </section>
 
   <section id="v-settings" class="view" hidden>
+    <img class="ava" id="ava" alt="صورتي" hidden>
+    <div class="card">
+      <label>صورتي الشخصية (اختياري)<input id="photo" type="file" accept="image/*"></label>
+      <button type="button" class="btn link" id="photoDel" hidden>إزالة الصورة</button>
+      <label>حجم خط المصحف<select id="qSize"><option value="1.3rem">صغير</option><option value="1.6rem">متوسط</option><option value="2rem">كبير</option><option value="2.4rem">كبير جدا</option></select></label>
+      <button type="button" class="btn soft" id="shareApp">مشاركة التطبيق</button>
+      <a class="btn link" href="legal.html">الخصوصية وشروط الاستخدام</a>
+    </div>
+    <div class="card" id="devBox" hidden>
+      <h2>لوحة المطور</h2>
+      <textarea id="devText" rows="3" placeholder="إعلان يظهر لكل المستخدمين (اتركه فارغا لإخفائه)"></textarea>
+      <button type="button" class="btn" id="devSave">نشر الإعلان</button>
+      <button type="button" class="btn soft" id="devList">إدارة التصنيف</button>
+      <div id="devRows"></div>
+    </div>
     <button type="button" class="btn soft" id="editAcc">حسابي (تعديل بياناتي)</button>
     <form class="card" id="profileForm" hidden>
       <input id="pFirst" placeholder="الاسم الأول" maxlength="25" required>
@@ -382,10 +404,12 @@ let libSeq = 0;
 const btn = (text, fn, cls = 'btn soft') => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
 const put = (...x) => { $('lib').replaceChildren(...x); scrollTo(0,0); };
 function libHome() {
+  screenId = 'lib';
   libSeq++; player.pause();
   put(btn('أذكار الصباح', () => adhkar(1)), btn('أذكار المساء', () => adhkar(2)), btn('مجلدات الأحاديث', folders), btn('قصص الأنبياء', prophets), btn('فهرس السور: التفسير والاستماع', index));
 }
 async function open_(url, draw) {
+  screenId = url;
   const mine = ++libSeq, back = btn('رجوع للمكتبة', libHome, 'btn link');
   put(back, el('p','جارٍ التحميل…'));
   try {
@@ -407,6 +431,7 @@ function adhkarBtn(type) {
   return b;
 }
 function folders() {
+  screenId = 'folders';
   libSeq++;
   put(btn('رجوع للمكتبة', libHome, 'btn link'), ...FOLDERS.map(([name, path]) => btn(name, () =>
     open_(HADITH + path + '.json', j => hadithList(name, path, j.hadiths.filter(h => h.text))))));
@@ -431,7 +456,8 @@ const surah = x => open_(`${API}/${x.number}/editions/quran-uthmani,ar.muyassar,
   const [q, t, a] = j.data;
   return [el('h2', x.name), ...q.ayahs.map((v, i) => {
     const card = el('div','','card');
-    card.append(el('div', `${v.text} ﴿${ar(v.numberInSurah)}﴾`, 'quran'), el('p', t.ayahs[i].text, 'muted'),
+    card.append(...(i === 0 && splitBasmala(x.number, v.text)[0] ? [el('div', splitBasmala(x.number, v.text)[0], 'basmala')] : []),
+      el('div', `${i === 0 ? splitBasmala(x.number, v.text)[1] : v.text} ﴿${ar(v.numberInSurah)}﴾`, 'quran'), el('p', t.ayahs[i].text, 'muted'),
       btn('▶ استماع (العفاسي)', () => { player.src = a.ayahs[i].audio; player.play().catch(() => say('تعذر تشغيل الصوت.')); }));
     return card;
   })];
@@ -489,6 +515,7 @@ function marked(a, key) {
   return d;
 }
 async function openQuran(n, ayah, key) {
+  screenId = 'q' + (n || 0);
   const mine = ++qSeq, box = $('qbox');
   show('quran'); box.replaceChildren(el('p','جارٍ التحميل…'));
   try {
@@ -507,12 +534,26 @@ async function openQuran(n, ayah, key) {
     const back = el('button', key ? 'رجوع لنتائج البحث' : 'رجوع لفهرس السور', 'btn link');
     back.type = 'button'; back.onclick = () => key ? show('search') : openQuran();
     let target;
-    for (const a of x.ayahs) {
-      const v = marked(a, a.numberInSurah === ayah ? key : '');
+    let base = 0; for (let i = 0; i < n - 1; i++) base += all[i].ayahs.length;
+    let basmala = '';
+    const nav = el('div'); nav.id = 'surahNav';
+    const navBtn = (t, to) => { const b = el('button', t, 'btn soft'); b.type = 'button'; b.onclick = () => openQuran(to); b.style.visibility = to >= 1 && to <= 114 ? '' : 'hidden'; return b; };
+    const listen = el('button', '', 'btn'); listen.type = 'button'; listen.hidden = true;
+    nav.append(navBtn('السورة السابقة', n - 1), listen, navBtn('السورة التالية', n + 1));
+    for (let a of x.ayahs) {
+      if (a.numberInSurah === 1) { const [head, rest] = splitBasmala(n, a.text); if (head) { basmala = head; a = {...a, text:rest, find:(a.find || '').split(' ').slice(4).join(' ')}; } }
+      const num = a.numberInSurah, v = marked(a, a.numberInSurah === ayah ? key : '');
       if (a.numberInSurah === ayah) target = v;
-      page.append(v, el('span', ` ﴿${ar(a.numberInSurah)}﴾ `, 'num'));
+      const mark = el('span', ` ﴿${ar(num)}﴾ `, 'num');
+      v.style.cursor = mark.style.cursor = 'pointer';
+      v.onclick = mark.onclick = () => {
+        listen.hidden = false; listen.textContent = `▶ الآية ${ar(num)} - العفاسي`;
+        listen.onclick = () => { player.src = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${base + num}.mp3`; player.play().catch(() => say('تعذر تشغيل الصوت.')); };
+      };
+      page.append(v, mark);
     }
-    box.replaceChildren(back, el('div', x.name, 'surah'), page);
+    box.replaceChildren(back, el('div', x.name, 'surah'), ...(basmala ? [el('div', basmala, 'basmala')] : []), page);
+    $('surahNav')?.remove(); document.body.append(nav); if (!target) scrollTo(0,0);
     target?.scrollIntoView({block:'center'});
   } catch { if (mine === qSeq) box.replaceChildren(el('p','تعذر التحميل، تأكد من الإنترنت وحاول مرة أخرى.','note')); }
 }
@@ -579,6 +620,7 @@ async function showDua(day) {
 // ---------- قصص الأنبياء من القرآن ----------
 const PROPHETS = 'آدم,2,30,39;إدريس,19,56,57;نوح,11,25,49;هود,11,50,60;صالح,11,61,68;إبراهيم,21,51,73;لوط,11,77,83;إسماعيل,37,99,111;إسحاق,37,112,113;يعقوب,12,78,87;يوسف,12,4,101;شعيب,11,84,95;أيوب,21,83,84;ذو الكفل,21,85,86;موسى,28,3,46;هارون,20,83,98;داود,38,17,26;سليمان,27,15,44;إلياس,37,123,132;اليسع,38,48,48;يونس,37,139,148;زكريا,19,2,11;يحيى,19,12,15;عيسى,19,16,36;محمد ﷺ,33,40,48'.split(';').map(x => x.split(','));
 function prophets() {
+  screenId = 'prophets';
   libSeq++;
   put(btn('رجوع للمكتبة', libHome, 'btn link'), ...PROPHETS.map(([name, n, from, to]) => btn(name, () =>
     open_(`${API}/${n}/editions/quran-uthmani,ar.muyassar`, j => [el('h2', 'قصة ' + name), ...j.data[0].ayahs.slice(from - 1, +to).map((v, i) => {
@@ -643,6 +685,113 @@ function needName() {
   veil.append(form); document.body.append(veil);
 }
 
+// ---------- تثبيت التطبيق ----------
+let installEvent = null;
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (!installed) $('installBtn').hidden = false;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvent = e; });
+addEventListener('appinstalled', () => $('installBtn').hidden = true);
+$('installBtn').onclick = async () => {
+  if (installEvent) { installEvent.prompt(); await installEvent.userChoice; installEvent = null; return; }
+  say(isIOS ? 'افتح الموقع في Safari، ودوس زرار المشاركة، واختار «إضافة إلى الشاشة الرئيسية».'
+            : 'افتح الموقع في كروم، ودوس ⋮، واختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».');
+  scrollTo(0,0);
+};
+
+// ---------- البسملة ----------
+function splitBasmala(n, text) {
+  const w = text.trim().split(/\s+/);
+  return n !== 1 && n !== 9 && w.length > 4 && plain(w[0]).out === 'بسم' ? [w.slice(0,4).join(' '), w.slice(4).join(' ')] : ['', text];
+}
+
+// ---------- إعدادات المستخدم ولوحة المطور ----------
+const applySize = v => document.documentElement.style.setProperty('--qsize', v);
+applySize(localStorage.getItem('qsize') || '1.6rem');
+$('qSize').value = localStorage.getItem('qsize') || '1.6rem';
+$('qSize').onchange = () => { localStorage.setItem('qsize', $('qSize').value); applySize($('qSize').value); };
+$('photo').onchange = async () => {
+  const file = $('photo').files[0];
+  if (!file) return;
+  try {
+    const img = await createImageBitmap(file), c = el('canvas'), side = Math.min(img.width, img.height);
+    c.width = c.height = 160;
+    c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+    data.photo = c.toDataURL('image/jpeg', .8); paintPhoto(); await save();
+  } catch { say('تعذر حفظ الصورة.'); }
+};
+$('photoDel').onclick = async () => { data.photo = ''; paintPhoto(); try { await save(); } catch { say('تعذر الحفظ.'); } };
+function paintPhoto() { $('ava').hidden = $('photoDel').hidden = !data?.photo; if (data?.photo) $('ava').src = data.photo; }
+$('shareApp').onclick = () => navigator.share ? navigator.share({url:'https://mustafazsc.github.io/Werd_yaomy/'}).catch(() => {}) : navigator.clipboard.writeText('https://mustafazsc.github.io/Werd_yaomy/').then(() => say('تم نسخ الرابط.'));
+// لوحة المطور: الصلاحية من مستند admins/{uid} وتحميها قواعد Firestore، ولا توجد كلمة سر في الكود
+async function loadExtras() {
+  $('devBox').hidden = true; $('notice').hidden = true;
+  if (!CLOUD || !user) return;
+  const uid = user.uid;
+  try {
+    const t = (await db.collection('config').doc('app').get()).data()?.notice || '';
+    if (user?.uid !== uid) return;
+    $('notice').textContent = t; $('notice').hidden = !t; $('devText').value = t;
+  } catch {}
+  try { if ((await db.collection('admins').doc(uid).get()).exists && user?.uid === uid) $('devBox').hidden = false; } catch {}
+}
+$('devSave').onclick = async () => {
+  const t = $('devText').value.trim();
+  try { await db.collection('config').doc('app').set({notice:t}); $('notice').textContent = t; $('notice').hidden = !t; say('تم نشر الإعلان ✓'); } catch { say('ليست لديك صلاحية، راجع القواعد.'); }
+};
+$('devList').onclick = async () => {
+  try {
+    const docs = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs;
+    $('devRows').replaceChildren(el('p', `المشاركون في التصنيف: ${ar(docs.length)}`), ...docs.map(d => {
+      const b = el('button', `حذف ${d.data().name} (${ar(d.data().pts)})`, 'btn soft'); b.type = 'button';
+      b.onclick = async () => { try { await d.ref.delete(); b.remove(); } catch { say('تعذر الحذف.'); } };
+      return b;
+    }));
+  } catch { say('تعذر تحميل القائمة.'); }
+};
+
+// ---------- زرار الرجوع في الموبايل ----------
+var screenId = '';
+let backStack = [], armed = false, skipPop = false, pending = false;
+const screenKey = () => tab + (tab === 'lib' || tab === 'quran' ? '|' + screenId : '');
+const snapshot = () => ({key:screenKey(), view:tab, id:screenId, lib:[...$('lib').childNodes], q:[...$('qbox').childNodes], nav:$('surahNav'), y:scrollY});
+function track() {
+  if (pending || !user || !data) return;
+  pending = true;
+  if (!armed) { history.pushState({werd:1}, ''); armed = true; }
+  const before = snapshot();
+  setTimeout(() => {
+    pending = false;
+    const now = screenKey();
+    if (now === before.key || tab === 'auth') return;
+    const depth = backStack.length;
+    if (backStack.at(-1)?.key === now) { backStack.pop(); skipPop = true; history.back(); }
+    else if (tab === 'home') { backStack = []; if (depth) { skipPop = true; history.go(-depth); } }
+    else { backStack.push(before); history.pushState({werd:1}, ''); }
+  });
+}
+document.addEventListener('click', track, true);
+document.addEventListener('submit', track, true);
+addEventListener('popstate', () => {
+  if (skipPop) { skipPop = false; return; }
+  document.querySelector('[role=dialog]')?.remove();
+  if (!user || !data) return;
+  const p = backStack.pop();
+  if (p) {
+    libSeq++; qSeq++;
+    show(p.view); screenId = p.id;
+    $('lib').replaceChildren(...p.lib); $('qbox').replaceChildren(...p.q);
+    if (p.nav) document.body.append(p.nav);
+    scrollTo(0, p.y);
+  } else if (tab !== 'home') { armed = false; show('home'); }
+  else {
+    armed = false;
+    const t = el('div', 'اضغط رجوع مرة أخرى للخروج');
+    t.style.cssText = 'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:30px;z-index:40;white-space:nowrap';
+    document.body.append(t); setTimeout(() => t.remove(), 2000);
+  }
+});
+
 // ---------- التنقل ----------
 const TABS = [
   ['home','الرئيسية','<path d="M3 11l9-8 9 8v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z" fill="currentColor"/>'],
@@ -654,7 +803,7 @@ const TABS = [
 ];
 const TITLES = {auth:'ورد يومي', verify:'تأكيد البريد الإلكتروني', home:'الرئيسية', read:'ورد اليوم', plan:'خطتك', lib:'المكتبة', quran:'القرآن الكريم', search:'البحث', rank:'التصنيف', settings:'الإعدادات'};
 function show(v) {
-  tab = v;
+  tab = v; $('surahNav')?.remove();
   Object.keys(TITLES).forEach(k => $('v-' + k).hidden = k !== v);
   $('title').textContent = TITLES[v];
   $('dock').hidden = !data || v === 'auth';
@@ -993,7 +1142,7 @@ async function enter(u) {
   if (!u) { clearInterval(timer); return show('auth'); }
   if (mustVerify(u)) { $('verifyMail').textContent = u.email; return show('verify'); }
   try { data = await load(); } catch { return say('تعذر تحميل حسابك. حدث الصفحة.'); }
-  if (data) { render(); show('home'); schedule(); needName(); queueBoard(); warmQuran(); say(`أهلا بك${myName() ? ' يا ' + myName() : ''}، لنبدأ يوما جديدا بحماس: وردك وصلاتك 🤍`); } else show('plan');
+  paintPhoto(); loadExtras(); if (data) { render(); show('home'); schedule(); needName(); queueBoard(); warmQuran(); say(`أهلا بك${myName() ? ' يا ' + myName() : ''}، لنبدأ يوما جديدا بحماس: وردك وصلاتك 🤍`); } else show('plan');
 }
 $('authForm').onsubmit = e => {
   e.preventDefault();
