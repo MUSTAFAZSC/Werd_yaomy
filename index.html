@@ -420,7 +420,7 @@ async function open_(url, draw) {
 const times = n => n === 1 ? 'مرة واحدة' : n === 2 ? 'مرتين' : `${ar(n)} ${n <= 10 ? 'مرات' : 'مرة'}`;
 const adhkar = type => open_('https://cdn.jsdelivr.net/gh/Seen-Arabic/Morning-And-Evening-Adhkar-DB@main/ar.json', j =>
   [el('h2', type === 1 ? 'أذكار الصباح' : 'أذكار المساء'),
-   ...j.filter(d => +d.type === 0 || +d.type === type).map(d => el('div', `${d.content} (${times(+d.count || 1)})`, 'card')), adhkarBtn(type)]);
+   ...j.filter(d => +d.type === 0 || +d.type === type).filter((d, i, a) => a.findIndex(x => plainZikr(x.content) === plainZikr(d.content)) === i).map(d => countCard(d.content, times(+d.count || 1), +d.count || 1, type + plainZikr(d.content).slice(0, 60))), adhkarBtn(type)]);
 function adhkarBtn(type) {
   const day = today(), done = () => data.adhkar?.[day]?.includes(type);
   const b = btn('أتممت الأذكار (+١٠)', () => {
@@ -1329,7 +1329,7 @@ show = function (v) {
 // لوحة المطور
 let cfg = {};
 // [المفتاح، الاسم، النوع، الشرح]
-const HIDE = {adOff:'', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
+const HIDE = {adOff:'', nocount:'.count', noam:'#lib:not(:has(>.link))>.btn:nth-child(1)', nopm:'#lib:not(:has(>.link))>.btn:nth-child(2)', nohad:'#lib:not(:has(>.link))>.btn:nth-child(3)', noprophet:'#lib:not(:has(>.link))>.btn:nth-child(4)', noindex:'#lib:not(:has(>.link))>.btn:nth-child(5)', noplan:'nav button:nth-of-type(5)', nodates:'#week~small,#week~input', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
   noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
   noshare:'#shareBtn', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
 const off = (k, label, what) => [k, label, 'check', what];
@@ -1353,9 +1353,17 @@ const GROUPS = [
     ['titleSize','حجم العنوان الكبير',[['','العادي'],['1.6rem','صغير'],['2.8rem','كبير']],'زي كلمة «الرئيسية».']]],
   ['🔐 الدخول والحسابات', [off('nosignup','اقفل التسجيل الجديد','زرار «إنشاء حساب» هيختفي.'), off('nogoogle','خبّي دخول جوجل','مش هيظهر زرار جوجل.'), off('nophoto','امنع رفع الصور','خانة رفع الصورة هتختفي.'),
     off('noemail','امنع تغيير الإيميل','قسم تغيير الإيميل هيختفي.'), off('notheme','خبّي زرار الليلي والنهاري','الزرار اللي فوق على الشمال هيختفي.'), off('nobtnstats','خبّي زرار إنجازي','الزرار هيختفي من فوق.'), off('nocity','خبّي اختيار المدينة','الناس مش هتغير المدينة.')]],
+  ['📿 الأذكار والمكتبة', [off('nocount','خبّي عداد الأذكار','زرار العد اللي تحت كل ذكر هيختفي.'), off('novib','وقف الهزة','الموبايل مش هيتهز مع كل عدة.'),
+    ['doneMsg','رسالة انتهاء العد','text','الكلام اللي يطلع لما العداد يوصل صفر.'],
+    ['zikrSize','حجم خط الأذكار',[['','العادي'],['1.5rem','كبير'],['1.8rem','كبير جدا'],['1.05rem','صغير']],'بيكبر أو يصغر كلام الأذكار.'],
+    ['zikrAlign','مكان كلام الأذكار',[['','من اليمين'],['center','في النص']],'بيحرك كلام الأذكار.'],
+    ['libCols','شكل المكتبة',[['','مربعين جنب بعض'],['1fr','زرار تحت التاني']],'بيغير ترتيب زراير المكتبة.'],
+    off('noam','خبّي أذكار الصباح','الزرار هيختفي من المكتبة.'), off('nopm','خبّي أذكار المساء','الزرار هيختفي من المكتبة.'), off('nohad','خبّي الأحاديث','الزرار هيختفي من المكتبة.'),
+    off('noprophet','خبّي قصص الأنبياء','الزرار هيختفي من المكتبة.'), off('noindex','خبّي فهرس السور','الزرار هيختفي من المكتبة.'),
+    off('noplan','خبّي تبويب الخطة','التبويب هيختفي من تحت.'), off('nodates','خبّي اختيار التاريخ','خانة التاريخ تحت العداد هتختفي.')]],
   ['⛔ الصيانة', [off('closed','اقفل الموقع','محدش هيقدر يستخدمه غيرك.')]],
 ];
-css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
+css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' || k === 'noplan' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
 const FIELDS = GROUPS.flatMap(g => g[1]), inputs = {}, form = el('div');
 for (const [name, fields] of GROUPS) {
   const d = el('details'); d.append(el('summary', name));
@@ -1484,6 +1492,28 @@ applyCfg = function () {
   if (cfg.welcome && data && !sessionStorage.getItem('hi')) { sessionStorage.setItem('hi','1'); say(cfg.welcome); }
 };
 css.textContent += '.card{border-radius:var(--rad,28px)}';
+// ---------- عداد الأذكار ----------
+function countCard(text, label, total, key) {
+  const card = el('div','','card zikr'); card.append(el('div', `${text} (${label})`));
+  const store = `zikr:${today()}:${key}`;
+  let left = total; try { left = +(localStorage.getItem(store) ?? total); } catch {}
+  const b = btn('', () => {
+    if (!left) return;
+    left--; paint(); try { localStorage.setItem(store, left); } catch {}
+    if (!cfg.novib) navigator.vibrate?.(left ? 30 : 200);
+    if (!left) say(cfg.doneMsg || 'لقد اكتمل ✓');
+  }, 'btn count');
+  const paint = () => { b.textContent = left ? ar(left) : '✓ لقد اكتمل'; b.disabled = !left; };
+  paint(); card.append(b); return card;
+}
+const plainZikr = t => String(t).replace(/[^\u0621-\u064A]/g, '').replace(/[أإآ]/g, 'ا');
+css.textContent += `.count{font-size:1.5rem;margin-top:12px}.count:disabled{opacity:.5}.zikr{font-size:var(--zsize,inherit);text-align:var(--zalign,start)}body #lib:not(:has(>.link)):not(:has(.card)){grid-template-columns:var(--libcols,1fr 1fr)}`;
+const apply3 = applyCfg;
+applyCfg = function () {
+  apply3();
+  const st = document.documentElement.style;
+  for (const [k, v] of [['zikrSize','--zsize'],['zikrAlign','--zalign'],['libCols','--libcols']]) cfg[k] ? st.setProperty(v, cfg[k]) : st.removeProperty(v);
+};
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();
