@@ -1181,10 +1181,10 @@ const css = el('style');
 css.textContent = `
 .who{display:flex;align-items:center;gap:12px}.who .av{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none}
 .who b{display:block}.adm{display:block;width:fit-content;margin:auto;font:700 .75rem serif;letter-spacing:2px;color:#e9c46a;border:1px solid #b8860b;border-radius:20px;padding:0 10px}
-.glow{animation:glow 1.6s ease-in-out infinite alternate;color:var(--g)}
-@keyframes glow{from{text-shadow:0 0 2px var(--g)}to{text-shadow:0 0 var(--s,8px) var(--g),0 0 var(--s,8px) var(--g)}}
+.glow{animation:glow 2s ease-in-out infinite alternate;color:var(--text)}.glow.gold{color:#e9b32a}
+@keyframes glow{from{text-shadow:none}to{text-shadow:0 0 var(--s) var(--g)}}
 .pod{display:flex;align-items:flex-end;gap:8px;margin-bottom:16px;text-align:center}.pod>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.pod .av{width:64px;height:64px;border-radius:50%;object-fit:cover}.step{background:var(--card2);border-radius:16px 16px 0 0;font-size:2rem;border-top:3px solid #e9c46a}
+.pod .av{width:64px;height:64px;border-radius:50%;object-fit:cover}.step{background:var(--card2);border-radius:16px 16px 0 0;font-size:2rem;border-top:3px solid #8e8e93}
 #lib:not(:has(>.link)):not(:has(.card)){display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #lib:not(:has(>.link)):not(:has(.card))>.btn{aspect-ratio:1;margin:0;border-radius:28px;font-size:1.35rem;background:var(--card);color:var(--text);border:1px solid #e9c46a55}
 #v-settings .card{padding:16px}#v-settings h2,#v-settings h3{font-size:1.25rem;margin:4px 0 8px;color:#c99a2e}
@@ -1196,9 +1196,9 @@ document.head.append(css);
 const person = c => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2b2b30"/><g fill="${c}"><circle cx="32" cy="24" r="12"/><path d="M10 64c0-30 44-30 44 0z"/></g></svg>`);
 const avatar = r => { const i = el('img','','av'); i.alt = ''; i.src = r.photo?.startsWith('data:image/') ? r.photo : person(r.admin ? '#b8860b' : '#8e8e93'); return i; };
 const nameEl = (r, i) => {
-  const b = el('b', String(r.name || '').split(' ')[0], 'glow');
-  b.style.setProperty('--g', r.admin ? '#e9b32a' : i < 3 ? '#ff3b30' : i < 10 ? '#ff9f43' : `hsl(${70 + (Math.floor(i/10)*97) % 260} 75% 60%)`);
-  b.style.setProperty('--s', r.admin || i < 3 ? '12px' : '5px');
+  const b = el('b', String(r.name || '').split(' ')[0], r.admin ? 'glow gold' : 'glow');
+  b.style.setProperty('--g', r.admin ? '#e9b32a' : i < 3 ? '#ff3b30' : i < 10 ? '#4da3ff' : `hsl(${110 + (Math.floor(i/10)*47) % 210} 75% 60%)`);
+  b.style.setProperty('--s', r.admin || i < 3 ? '7px' : '4px');
   const box = el('div'); box.append(b); if (r.admin) box.append(el('span','Admin','adm')); return box;
 };
 showRank = async function () {
@@ -1215,7 +1215,7 @@ showRank = async function () {
       pod.append(c);
     }
     box.replaceChildren(...top, pod, ...rows.slice(3).map((r, k) => {
-      const c = el('div','','card who'); if (r.id === user.uid) c.style.border = '2px solid #e9c46a';
+      const c = el('div','','card who'); if (r.id === user.uid) c.style.border = '2px solid #4da3ff';
       c.append(el('b', ar(k+4)), avatar(r), nameEl(r,k+3), el('small', `${ar(r.pts)} نقطة`, 'muted')); return c;
     }));
   } catch { box.replaceChildren(el('p','تعذر تحميل التصنيف.','note')); }
@@ -1277,35 +1277,90 @@ paintPhoto = function () {
 };
 $('photo').addEventListener('change', () => { data.showPhoto = showPh.checked = true; });
 // ترتيب الإعدادات
-const set = $('v-settings'), cards = set.querySelectorAll(':scope > .card');
-cards[0].prepend(el('h3','الشكل والصورة'));
-cards[1].before($('editAcc'), $('profileForm')); cards[1].prepend(el('h3','التذكير'));
-cards[2].prepend(el('h3','الحساب')); set.append($('devBox'));
-$('pShow').nextElementSibling.textContent = 'أوافق على ظهور اسمي ونقاطي في التصنيف لكل الزوار';
+css.textContent += `#v-settings details,#v-dev details{background:var(--card);border-radius:22px;margin-bottom:10px;padding:0 16px}
+summary{cursor:pointer;padding:14px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between}summary:after{content:'‹';color:var(--muted)}details[open]>summary:after{content:'⌄'}details>.card{padding:0!important;background:none}
+#editAcc{display:none}.hint{display:block;color:var(--muted);font-size:.9rem;margin-bottom:12px}`;
+const view = $('v-settings'), cards = [...view.querySelectorAll(':scope > .card')].filter(c => c.id !== 'devBox' && c.id !== 'profileForm');
+const group = (title, ...kids) => { const d = el('details'); d.append(el('summary', title), ...kids); view.append(d); return d; };
+const oldPw = el('input'), newPw = el('input'), pwNote = el('p','','muted');
+oldPw.type = newPw.type = 'password'; oldPw.placeholder = 'كلمة السر الحالية'; newPw.placeholder = 'كلمة السر الجديدة (6 أحرف على الأقل)';
+const pwBox = el('div'), eyeBtn = btn('👁 إظهار / إخفاء', () => oldPw.type = newPw.type = newPw.type === 'password' ? 'text' : 'password', 'btn link');
+pwBox.append(oldPw, newPw, eyeBtn, btn('غيّر كلمة السر', async () => {
+  if (newPw.value.length < 6) return say('كلمة السر الجديدة قصيرة.');
+  try {
+    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, oldPw.value));
+    await user.updatePassword(newPw.value); oldPw.value = newPw.value = ''; say('تم تغيير كلمة السر ✓');
+  } catch (e) { fail(e); }
+}, 'btn'));
+const nameLb = $('pShow').parentElement;
+$('pShow').onchange = () => { data.showName = $('pShow').checked; save().catch(() => say('لم يحفظ.')); };
+group('👤 حسابي', $('ava'), $('profileForm'));
+group('🔑 كلمة السر', pwNote, pwBox);
+group('🎨 المظهر والصورة', cards[0], btn('تغيير الوضع الليلي / النهاري', () => $('theme').click()));
+group('🔔 التذكير والإشعارات', cards[1]);
+cards[0].querySelector('a[href="legal.html"]').remove();
+const legal = el('a','سياسة الخصوصية وشروط الاستخدام','btn link'); legal.href = 'legal.html';
+group('🔒 الخصوصية', nameLb, showLb, legal);
+group('🚪 الخروج ومسح الحساب', cards[2]);
+// صفحة المطور
+const dev = el('section','','view'); dev.id = 'v-dev'; dev.hidden = true; document.querySelector('.app').append(dev); dev.append($('devBox'));
+TITLES.dev = 'لوحة المطور';
+const devBtn = btn('🛠 لوحة المطور', () => go('dev'), 'btn'); devBtn.hidden = true; $('v-home').prepend(devBtn);
+const oldShow = show;
+show = function (v) {
+  oldShow(v);
+  if (v === 'dev') $('mini').hidden = true;
+  if (v === 'settings' && data) {
+    $('profileForm').hidden = false;
+    const hasPw = usesPassword(); pwBox.hidden = !hasPw; pwNote.textContent = hasPw ? '' : 'أنت داخل بحساب جوجل، وكلمة السر بتتغير من جوجل.';
+  }
+};
 // لوحة المطور
 let cfg = {};
-const FIELDS = [['title','اسم الموقع','text'],['notice','نص الإعلان / الكابشن','area'],['video','رابط فيديو مباشر (mp4)','text'],
-  ['muted','الفيديو مكتوم','check'],['url','رابط زر الإعلان (https)','text'],['urlText','اسم الزر','text'],['daily','رسالة اليوم','area'],
-  ['top','لون أعلى الصفحة','color'],['adOff','إخفاء الإعلان','check'],['norank','إخفاء التصنيف','check'],
-  ['nopray','إخفاء مواقيت الصلاة','check'],['nostats','إخفاء الإنجاز','check'],['closed','وضع الصيانة','check']];
-const inputs = {}, form = el('div');
-for (const [k, label, type] of FIELDS) {
-  const i = el(type === 'area' ? 'textarea' : 'input'), l = el('label','', type === 'check' ? 'sw' : '');
-  if (type !== 'area') i.type = type === 'check' ? 'checkbox' : type;
-  if (k === 'notice') i.id = 'devText';
-  inputs[k] = i; l.append(el('span', label), i); form.append(l);
+// [المفتاح، الاسم، النوع، الشرح]
+const HIDE = {adOff:'', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
+  noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
+  noshare:'#v-home>.btn.soft', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
+const off = (k, label, what) => [k, label, 'check', what];
+const GROUPS = [
+  ['📢 الإعلان', [['notice','كلام الإعلان','area','اللي تكتبه هنا هيظهر للكل في الرئيسية.'], ['video','لينك فيديو mp4','text','هيعرض الفيديو جوه الإعلان.'],
+    off('muted','الفيديو صامت','هيشتغل لوحده من غير صوت.'), ['url','لينك الزرار','text','هيضيف زرار يفتح اللينك ده (يبدأ بـ https).'], ['urlText','اسم الزرار','text','الكلام اللي على الزرار.'],
+    off('adOff','خبّي الإعلان','الإعلان هيختفي من غير ما يتمسح.')]],
+  ['💬 الرسائل والأسماء', [['title','عنوان الرئيسية','text','بيغير كلمة «الرئيسية» فوق.'], ['daily','رسالة اليوم','area','رسالة صغيرة تظهر للناس في الرئيسية.'],
+    ['closedText','رسالة الصيانة','text','اللي الناس هتشوفه وقت القفل.']]],
+  ['🎨 الشكل', [['top','لون أعلى الصفحة',[['','العادي'],['#0b3d2e','أخضر'],['#3b0a45','بنفسجي'],['#4a0d14','أحمر غامق'],['#00404a','تركواز'],['#222228','رمادي']],'بيغير اللون اللي فوق عند الكل.'],
+    ['font','حجم الخط',[['','العادي'],['105%','أكبر شوية'],['115%','كبير'],['92%','أصغر']],'بيكبر أو يصغر كلام الموقع.'],
+    off('noglow','وقف لمعة الأسماء','الأسماء هتبقى عادية.'), off('nopod','خبّي المنصة','درجات أول ٣ هتختفي.'), off('noava','خبّي صور التصنيف','الأسماء بس اللي هتبان.')]],
+  ['🙈 إظهار وإخفاء', [off('norank','خبّي التصنيف','زرار التصنيف هيختفي.'), off('nopray','خبّي الصلاة','مواقيت الصلاة هتختفي.'), off('nostats','خبّي الإنجاز','أرقام الإنجاز هتختفي.'),
+    off('noweek','خبّي عداد الأيام','الأيام والتاريخ هيختفوا.'), off('noplans','خبّي الخطط','كروت الخطط في الرئيسية هتختفي.'), off('nohero','خبّي دايرة الختمة','الدايرة اللي فوق هتختفي.'),
+    off('noquran','خبّي زرار القرآن','زرار القرآن اللي فوق هيختفي.'), off('nolib','خبّي المكتبة','تبويب المكتبة هيختفي من تحت.'), off('nosearch','خبّي البحث','تبويب البحث هيختفي من تحت.'),
+    off('noshare','خبّي المشاركة','زرار المشاركة هيختفي.'), off('noinstall','خبّي التثبيت','زرار التثبيت هيختفي.'), off('nodock','خبّي شريط ورد اليوم','الشريط الصغير اللي تحت هيختفي.')]],
+  ['⛔ الصيانة', [off('closed','اقفل الموقع','محدش هيقدر يستخدمه غيرك.')]],
+];
+css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
+const FIELDS = GROUPS.flatMap(g => g[1]), inputs = {}, form = el('div');
+for (const [name, fields] of GROUPS) {
+  const d = el('details'); d.append(el('summary', name));
+  for (const [k, label, type, what] of fields) {
+    const list = Array.isArray(type), i = el(list ? 'select' : type === 'area' ? 'textarea' : 'input'), l = el('label','', type === 'check' ? 'sw' : '');
+    if (list) type.forEach(([v, t]) => i.append(new Option(t, v)));
+    else if (type !== 'area') i.type = type === 'check' ? 'checkbox' : type;
+    if (k === 'notice') i.id = 'devNew';
+    inputs[k] = i; l.append(el('span', label), i); d.append(l, el('small', what, 'hint'));
+  }
+  form.append(d);
 }
-const file = el('input'), fl = el('label','صورة الإعلان'); file.type = 'file'; file.accept = 'image/*'; fl.append(file);
+const file = el('input'), fl = el('label','صورة الإعلان (بتظهر فوق الكلام)'); file.type = 'file'; file.accept = 'image/*'; fl.append(file);
 let image = '';
 file.onchange = async () => {
   if (!file.files[0]) return;
   try {
     const m = await createImageBitmap(file.files[0]), c = el('canvas'), s = Math.min(1, 900 / Math.max(m.width, m.height));
     c.width = m.width * s; c.height = m.height * s; c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
-    image = c.toDataURL('image/jpeg', .7); say('الصورة جاهزة، دوس حفظ.');
+    image = c.toDataURL('image/jpeg', .7); say('الصورة جاهزة، دوس «احفظ».');
   } catch { say('تعذر قراءة الصورة.'); }
 };
-$('devText').replaceWith(form); form.append(fl, btn('إزالة صورة الإعلان', () => { image = ''; file.value = ''; say('دوس حفظ للتأكيد.'); }, 'btn link'));
+$('devText').replaceWith(form); form.firstChild.append(fl, btn('امسح صورة الإعلان', () => { image = ''; file.value = ''; say('دوس «احفظ» عشان تتمسح.'); }, 'btn link'));
 function applyCfg() {
   const n = $('notice'), c = cfg, parts = [];
   if (!c.adOff) {
@@ -1316,27 +1371,32 @@ function applyCfg() {
   }
   if (c.daily) parts.push(el('p', '✨ ' + c.daily));
   n.replaceChildren(...parts); n.hidden = !parts.length;
-  for (const k of ['norank','nopray','nostats']) document.body.classList.toggle(k, !!c[k]);
+  for (const k in HIDE) document.body.classList.toggle(k, !!c[k]);
+  document.documentElement.style.fontSize = c.font || '';
   c.top ? document.documentElement.style.setProperty('--top', c.top) : document.documentElement.style.removeProperty('--top');
   TITLES.home = c.title || 'الرئيسية';
   if (tab === 'home') $('title').textContent = TITLES.home;
 }
 loadExtras = async function () {
-  $('devBox').hidden = true; window.isDev = false; cfg = {}; applyCfg();
+  $('devBox').hidden = devBtn.hidden = true; window.isDev = false; cfg = {}; applyCfg();
   if (!user) return;
   try { window.isDev = (await db.collection('admins').doc(user.uid).get()).exists; } catch {}
   try { cfg = (await db.collection('config').doc('app').get()).data() || {}; } catch {}
-  $('devBox').hidden = !window.isDev; image = cfg.image || '';
-  for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || (t === 'color' ? '#001a80' : '');
+  $('devBox').hidden = devBtn.hidden = !window.isDev; image = cfg.image || '';
+  for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || '';
   applyCfg(); paintPhoto(); queueBoard();
-  if (cfg.closed && !window.isDev) { const v = el('div', 'التطبيق تحت الصيانة، ارجع لنا قريب 🤍'); v.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px'; document.body.append(v); }
+  if (cfg.closed && !window.isDev) { const v = el('div', cfg.closedText || 'التطبيق تحت الصيانة، ارجع لنا قريب 🤍'); v.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px'; document.body.append(v); }
 };
-$('devSave').textContent = 'حفظ ونشر';
+$('devSave').textContent = '💾 احفظ ونفّذ';
 $('devSave').onclick = async () => {
   const next = {image};
   for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : inputs[k].value.trim();
-  try { await db.collection('config').doc('app').set(next); cfg = next; applyCfg(); say('تم النشر ✓'); } catch { say('لم يتم النشر، تأكد من الصلاحية.'); }
+  try { await db.collection('config').doc('app').set(next); cfg = next; applyCfg(); say('اتحفظ واتنفذ ✓'); } catch { say('لم يتم النشر، تأكد من الصلاحية.'); }
 };
+$('devList').textContent = 'امسح حد من التصنيف';
+$('devList').after(el('small','هيطلعلك الأسماء، دوس على أي اسم يتمسح من التصنيف.','hint'));
+$('devBox').querySelector('h2').textContent = 'افتح القسم اللي عايزه، غيّر، وبعدين دوس احفظ';
+$('devBox').append($('devSave'));
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();
