@@ -293,7 +293,7 @@ async function save() {
 // التصنيف: لا نكتب إلا بعد موافقة المستخدم وعند تغير النقاط، ومرة كل ١٥ ثانية بحد أقصى
 const BOARD_WAIT = 15000;
 let boardTimer = null, boardLast = 0;
-const boardEntry = () => data.showName ? {name:data.profile.first, pts:score().pts, ...(data.showPhoto && data.photo ? {photo:data.photo} : {}), ...(window.isDev ? {admin:true} : {})} : {};
+const boardEntry = () => data.showName ? {name:data.nick || data.profile.first, pts:score().pts, ...(data.showPhoto && data.photo ? {photo:data.photo} : {}), ...(window.isDev ? {admin:true} : {})} : {};
 const boardSig = () => JSON.stringify(boardEntry());
 const boardDirty = () => !!(CLOUD && user && data?.profile?.first) && localStorage.getItem('board:' + user.uid) !== boardSig();
 function queueBoard() {
@@ -635,7 +635,7 @@ const PTS = {p1:5, p1h:10, p2:10, p2h:15, p3:20, r1:30, r1h:35};
 function score() {
   const count = o => Object.values(o || {}).reduce((n, x) => n + x.length, 0);
   const prayers = count(data.prayed), adhkar = count(data.adhkar), hadith = data.read?.length || 0;
-  return {prayers, adhkar, hadith, wirds:data.wirds || 0, pts:prayers * 10 + adhkar * 10 + hadith * 2 + (data.wirdPts || 0)};
+  return {prayers, adhkar, hadith, wirds:data.wirds || 0, pts:prayers * (+cfg.ptsPrayer || 10) + adhkar * (+cfg.ptsZikr || 10) + hadith * (+cfg.ptsHadith || 2) + (data.wirdPts || 0)};
 }
 const title = i => i < 3 ? 'الأباطرة 👑' : i < 10 ? 'الفرسان' : i < 30 ? 'المجتهدون' : 'السائرون';
 async function showRank() {
@@ -1208,7 +1208,7 @@ showRank = async function () {
   if (!data.showName) top.push(btn('أوافق على إظهار اسمي في التصنيف', async () => { data.showName = true; await save().catch(() => {}); showRank(); }));
   try {
     await flushBoard().catch(() => say('لم يتحدث التصنيف، راجع قواعد Firestore.'));
-    const rows = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs.map(d => ({id:d.id, ...d.data()}));
+    const rows = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs.map(d => ({id:d.id, ...d.data()})).filter(r => r.name && !cfg.banned?.includes(r.id)).slice(0, +cfg.rankSize || 200);
     const pod = el('div','','pod');
     for (const i of [2,0,1]) {
       const c = el('div'), r = rows[i];
@@ -1371,6 +1371,8 @@ const GROUPS = [
     ['quranSize','حجم خط القرآن',[['','العادي'],['1.8rem','كبير'],['2.2rem','كبير جدا']],'بيكبر آيات القرآن.'],
     off('bold','خط تقيل','الكلام كله هيبقى أتخن.'), off('gray','أبيض وأسود','الموقع كله هيبقى من غير ألوان.'), off('nograd','من غير تدريج فوق','لون فوق هيبقى زي الخلفية.'),
     off('square','زراير مربعة','الزراير هتبقى حوافها أقل تدوير.'), off('notitle','خبّي العنوان الكبير','كلمة «الرئيسية» وأخواتها هتختفي.')]],
+  ['⭐ النقاط والتصنيف', [['ptsPrayer','نقاط كل صلاة','number','العادي ١٠.'], ['ptsZikr','نقاط الأذكار','number','العادي ١٠.'], ['ptsHadith','نقاط الحديث','number','العادي ٢.'], ['rankSize','عدد اللي يظهروا في التصنيف','number','سيبه فاضي يظهر لحد ٢٠٠.']]],
+  ['⏰ رسائل بمواعيد', [['adEnd','آخر يوم للإعلان','date','الإعلان هيختفي لوحده بعد اليوم ده.'], ['popup','رسالة منبثقة','area','نافذة تظهر لكل شخص مرة واحدة.']]],
   ['⛔ الصيانة', [off('closed','اقفل الموقع','محدش هيقدر يستخدمه غيرك.')]],
 ];
 css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' || k === 'noplan' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
@@ -1400,7 +1402,7 @@ file.onchange = async () => {
 $('devText').replaceWith(form); form.firstChild.append(fl, btn('امسح صورة الإعلان', () => { image = ''; file.value = ''; say('دوس «احفظ» عشان تتمسح.'); }, 'btn link'));
 function applyCfg() {
   const n = $('notice'), c = cfg, parts = [];
-  if (!c.adOff) {
+  if (!c.adOff && !(c.adEnd && today() > c.adEnd)) {
     if (c.image?.startsWith('data:image/')) { const i = el('img'); i.src = c.image; i.alt = ''; i.style.width = '100%'; parts.push(i); }
     if (c.video?.startsWith('https://')) { const v = el('video'); v.src = c.video; v.controls = v.playsInline = v.loop = true; v.muted = v.autoplay = !!c.muted; v.style.width = '100%'; parts.push(v); }
     if (c.notice) parts.push(el('p', c.notice));
@@ -1426,7 +1428,7 @@ loadExtras = async function () {
 };
 $('devSave').textContent = '💾 احفظ ونفّذ';
 $('devSave').onclick = async () => {
-  const next = {image};
+  const next = {image, banned:cfg.banned || []};
   for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : (inputs[k].value === inputs[k].dataset.def ? '' : inputs[k].value.trim());
   try { await db.collection('config').doc('app').set(next); cfg = next; applyCfg(); say('اتحفظ واتنفذ ✓'); } catch { say('لم يتم النشر، تأكد من الصلاحية.'); }
 };
@@ -1529,7 +1531,7 @@ let zikrCheck = () => {};
 adhkarBtn = function (type) {
   const day = today(), box = el('div'), note = el('p','خلّص كل العدادات عشان يظهر زرار الإتمام','muted');
   const finished = () => data.adhkar?.[day]?.includes(type);
-  const b = btn(cfg.finishText || 'لقد أتممت القراءة (١٠ نقاط)', () => {
+  const b = btn(cfg.finishText || `لقد أتممت القراءة (${ar(+cfg.ptsZikr || 10)} نقاط)`, () => {
     data.adhkar = {...data.adhkar, [day]:[...(data.adhkar?.[day] || []), type]};
     zikrCheck(); save().catch(() => say('لم يحفظ، تأكد من الإنترنت.'));
   }, 'btn');
@@ -1565,6 +1567,75 @@ applyCfg = function () {
   for (const k of ['bold','gray','square']) document.body.classList.toggle(k, !!cfg[k]);
   if (cfg.nograd) st.setProperty('--top', 'var(--bg)');
   labels();
+};
+
+// ---------- خصوصية المستخدم ----------
+const pinKey = () => 'pin:' + user.uid;
+const hash = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(user.uid + t)))].join('.');
+const veilBox = (...kids) => { const v = el('div','','bubble'), c = el('div','','card'); c.append(...kids); v.append(c); document.body.append(v); return v; };
+const field = (type, ph) => { const i = el('input'); i.type = type; i.placeholder = ph; return i; };
+function lockNow() {
+  if (!user || !localStorage.getItem(pinKey()) || document.querySelector('.lock')) return;
+  const i = field('password','الرقم السري'); i.inputMode = 'numeric';
+  const v = veilBox(el('h2','🔒 التطبيق مقفول'), i, btn('فتح', async () => { if (await hash(i.value) === localStorage.getItem(pinKey())) v.remove(); else say('الرقم غلط.'); }, 'btn'),
+    btn('نسيت الرقم؟ سجل خروج', async () => { localStorage.removeItem(pinKey()); v.remove(); await $('logout').onclick(); }, 'btn link'));
+  v.classList.add('lock'); v.style.cssText = 'background:var(--bg);z-index:60';
+}
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 60000) lockNow(); });
+const pin = field('password','رقم سري من ٤ أرقام أو أكتر'); pin.inputMode = 'numeric';
+const nick = field('text','اسم مستعار في التصنيف (اختياري)'); nick.maxLength = 25;
+const overwrite = async msg => { try { if (CLOUD) await settle(db.collection('users').doc(user.uid).set(data)); await save(); say(msg); } catch { say('لم يحفظ، تأكد من الإنترنت.'); } };
+const privacy = [...view.querySelectorAll(':scope > details')].find(d => d.querySelector('summary').textContent.includes('الخصوصية'));
+privacy.append(nick, btn('احفظ الاسم المستعار', async () => { data.nick = nick.value.trim().replace(/\s+/g,'\u00a0'); try { await save(); say('اتحفظ ✓'); } catch { say('لم يحفظ.'); } }, 'btn soft'),
+  btn('👀 الناس شايفة إيه عني؟', () => { const e = boardEntry(); say(e.name ? `الاسم: ${e.name}، النقاط: ${ar(e.pts)}، الصورة: ${e.photo ? 'ظاهرة' : 'مخفية'}` : 'مفيش أي حاجة ظاهرة عنك.'); }, 'btn soft'),
+  el('h3','قفل التطبيق على الموبايل ده'), pin,
+  btn('فعّل القفل', async () => { if (pin.value.length < 4) return say('الرقم قصير.'); localStorage.setItem(pinKey(), await hash(pin.value)); pin.value = ''; say('القفل اتفعل ✓'); }, 'btn soft'),
+  btn('الغي القفل', () => { localStorage.removeItem(pinKey()); say('القفل اتلغى.'); }, 'btn link'),
+  btn('امسح بيانات التواصل (الموبايل والإيميل والعنوان)', async () => { if (!confirm('تمسح بيانات التواصل؟')) return; const p = data.profile || {}; data.profile = {first:p.first || '', last:p.last || '', name:p.name || ''}; for (const id of ['pPhone','pEmail','pGov','pCity']) $(id).value = ''; await overwrite('اتمسحت ✓'); }, 'btn soft'),
+  btn('امسح سجل الصلاة والأذكار والأحاديث', async () => { if (!confirm('السجل ونقاطه هيتمسحوا ومش هيرجعوا. متأكد؟')) return; data.prayed = {}; data.adhkar = {}; data.read = []; await overwrite('السجل اتمسح ✓'); }, 'btn soft'));
+const show3 = show;
+show = function (v) { show3(v); if (v === 'settings' && data) nick.value = data.nick || ''; };
+// ---------- أدوات الأدمن ----------
+const find = field('search','🔍 دور على أي إعداد');
+find.oninput = () => { const q = find.value.trim(); for (const d of form.querySelectorAll('details')) { let any = false; for (const l of d.querySelectorAll(':scope > label')) { const ok = !q || l.textContent.includes(q); l.style.display = l.nextElementSibling.style.display = ok ? '' : 'none'; any ||= ok; } d.hidden = !any; d.open = !!q && any; } };
+form.before(find);
+const collect = () => { const next = {image, banned:cfg.banned || []}; for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : (inputs[k].value === inputs[k].dataset.def ? '' : inputs[k].value.trim()); return next; };
+const fill = c => { for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!c[k] : inputs[k].value = c[k] || inputs[k].dataset.def || ''; };
+const people = el('div');
+const setBan = async list => { const next = {...cfg, banned:list}; await db.collection('config').doc('app').set(next); cfg = next; };
+const boardDocs = async () => (await db.collection('board').orderBy('pts','desc').limit(500).get()).docs;
+const download = (name, text) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text])); a.download = name; a.click(); };
+const guard = f => async () => { try { await f(); } catch { say('تعذر التنفيذ، تأكد من النت والقواعد.'); } };
+async function manage() {
+  const docs = await boardDocs(), q = field('search','دور باسم الشخص'), list = el('div');
+  const total = docs.reduce((n, d) => n + (d.data().pts || 0), 0);
+  const draw = () => list.replaceChildren(...docs.filter(d => String(d.data().name).includes(q.value)).map(d => {
+    const c = el('div','','card'), {name, pts} = d.data();
+    c.append(el('b', `${name} - ${ar(pts)} نقطة`),
+      btn('امسح من التصنيف', guard(async () => { if (!confirm(`تمسح ${name}؟`)) return; await d.ref.delete(); c.remove(); }), 'btn soft'),
+      btn('⛔ احظر من التصنيف', guard(async () => { if (d.id === user.uid || !confirm(`تحظر ${name}؟`)) return; await setBan([...new Set([...(cfg.banned || []), d.id])]); await d.ref.delete(); c.remove(); say('اتحظر ✓'); }), 'btn link'));
+    return c;
+  }));
+  q.oninput = draw; draw();
+  people.replaceChildren(el('p', `المشاركين: ${ar(docs.length)} | مجموع النقاط: ${ar(total)} | المحظورين: ${ar(cfg.banned?.length || 0)}`), q, list);
+}
+$('devList').textContent = '👥 المشاركين والإحصائيات'; $('devList').onclick = guard(manage);
+const up = field('file',''); up.accept = '.json'; up.hidden = true;
+up.onchange = guard(async () => { const c = JSON.parse(await up.files[0].text()); fill(c); image = c.image || ''; up.value = ''; say('اترجعت. دوس «احفظ» عشان تتنفذ.'); });
+$('devBox').append(people,
+  btn('👁 جرّب على موبايلي بس (من غير نشر)', () => { const old = cfg; cfg = collect(); applyCfg(); cfg = old; say('دي معاينة. دوس «احفظ» عشان تتنشر للناس.'); }, 'btn soft'),
+  btn('↩️ الغي المعاينة والتغييرات', () => { fill(cfg); image = cfg.image || ''; applyCfg(); }, 'btn soft'),
+  btn('💾 نزّل نسخة من الإعدادات', () => download('werd-settings.json', JSON.stringify(collect())), 'btn soft'),
+  btn('📂 رجّع نسخة إعدادات', () => up.click(), 'btn soft'), up,
+  btn('📊 نزّل التصنيف (Excel)', guard(async () => download('werd-rank.csv', '\ufeffالاسم,النقاط\n' + (await boardDocs()).map(d => `"${String(d.data().name).replace(/"/g,'""').replace(/^[=+\-@]/,"'$&")}",${+d.data().pts || 0}`).join('\n'))), 'btn soft'),
+  btn('✅ فك الحظر عن الكل', guard(async () => { await setBan([]); say('اتفك الحظر ✓'); }), 'btn link'),
+  btn('🧹 رجّع كل الإعدادات للأصل', () => { if (!confirm('ترجع كل الإعدادات للأصل؟')) return; fill({}); image = ''; say('دوس «احفظ» عشان تتنفذ.'); }, 'btn link'));
+const le = loadExtras;
+loadExtras = async function () {
+  document.querySelectorAll('.bubble').forEach(x => x.remove()); people.replaceChildren(); lockNow();
+  await le();
+  if (user && cfg.popup && localStorage.getItem('popup') !== cfg.popup) { const v = veilBox(el('p', cfg.popup), btn('تمام', () => { localStorage.setItem('popup', cfg.popup); v.remove(); }, 'btn')); }
 };
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
