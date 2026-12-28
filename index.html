@@ -1329,7 +1329,7 @@ show = function (v) {
 // لوحة المطور
 let cfg = {};
 // [المفتاح، الاسم، النوع، الشرح]
-const HIDE = {adOff:'', nocount:'.count', noam:'#lib:not(:has(>.link))>.btn:nth-child(1)', nopm:'#lib:not(:has(>.link))>.btn:nth-child(2)', nohad:'#lib:not(:has(>.link))>.btn:nth-child(3)', noprophet:'#lib:not(:has(>.link))>.btn:nth-child(4)', noindex:'#lib:not(:has(>.link))>.btn:nth-child(5)', noplan:'nav button:nth-of-type(5)', nodates:'#week~small,#week~input', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
+const HIDE = {adOff:'', notitle:'#title', nocount:'.count', noam:'#lib:not(:has(>.link))>.btn:nth-child(1)', nopm:'#lib:not(:has(>.link))>.btn:nth-child(2)', nohad:'#lib:not(:has(>.link))>.btn:nth-child(3)', noprophet:'#lib:not(:has(>.link))>.btn:nth-child(4)', noindex:'#lib:not(:has(>.link))>.btn:nth-child(5)', noplan:'nav button:nth-of-type(5)', nodates:'#week~small,#week~input', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
   noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
   noshare:'#shareBtn', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
 const off = (k, label, what) => [k, label, 'check', what];
@@ -1361,6 +1361,16 @@ const GROUPS = [
     off('noam','خبّي أذكار الصباح','الزرار هيختفي من المكتبة.'), off('nopm','خبّي أذكار المساء','الزرار هيختفي من المكتبة.'), off('nohad','خبّي الأحاديث','الزرار هيختفي من المكتبة.'),
     off('noprophet','خبّي قصص الأنبياء','الزرار هيختفي من المكتبة.'), off('noindex','خبّي فهرس السور','الزرار هيختفي من المكتبة.'),
     off('noplan','خبّي تبويب الخطة','التبويب هيختفي من تحت.'), off('nodates','خبّي اختيار التاريخ','خانة التاريخ تحت العداد هتختفي.')]],
+  ['🏷️ أسامي الزراير', [['t_quran','زرار القرآن','text','الاسم الجديد. سيبه فاضي يفضل زي ما هو.'], ['t_contact','زرار التواصل','text','اكتب اسم جديد للزرار.'], ['t_stats','زرار إنجازي','text','اكتب اسم جديد للزرار.'], ['t_dev','زرار المطور','text','اكتب اسم جديد للزرار.'],
+    ...['الرئيسية','وردي','المكتبة','البحث','الخطة','الإعدادات'].map((n, i) => [`t_nav${i}`, `تبويب ${n}`, 'text', 'الاسم اللي هيظهر تحت في الشريط.']),
+    ...['أذكار الصباح','أذكار المساء','الأحاديث','قصص الأنبياء','فهرس السور'].map((n, i) => [`t_lib${i}`, `مكتبة: ${n}`, 'text', 'اسم الزرار جوه المكتبة.'])]],
+  ['🧩 تحكم متقدم', [['countText','كلام زرار العد','text','الكلام اللي جوه زرار العد قبل الرقم.'], ['finishText','كلام زرار إتمام الأذكار','text','الزرار اللي بيظهر بعد ما العد يخلص.'],
+    off('freeDone','زرار الإتمام يظهر على طول','الناس تقدر تدوسه من غير ما تعد.'), ['cnt','لون زرار العد','color','لون زرار العد هيتغير.','#5a5a60'], ['navBg','لون الشريط اللي تحت','color','الشريط اللي فيه التبويبات.','#1c1c22'],
+    ['appWidth','عرض الموقع على الشاشات الكبيرة',[['','العادي'],['760px','عريض'],['100%','الشاشة كلها']],'بيبان على الكمبيوتر والتابلت.'],
+    ['lineH','المسافة بين السطور',[['','العادي'],['2.4','واسعة'],['1.6','ضيقة']],'بيوسع أو يضيق السطور.'],
+    ['quranSize','حجم خط القرآن',[['','العادي'],['1.8rem','كبير'],['2.2rem','كبير جدا']],'بيكبر آيات القرآن.'],
+    off('bold','خط تقيل','الكلام كله هيبقى أتخن.'), off('gray','أبيض وأسود','الموقع كله هيبقى من غير ألوان.'), off('nograd','من غير تدريج فوق','لون فوق هيبقى زي الخلفية.'),
+    off('square','زراير مربعة','الزراير هتبقى حوافها أقل تدوير.'), off('notitle','خبّي العنوان الكبير','كلمة «الرئيسية» وأخواتها هتختفي.')]],
   ['⛔ الصيانة', [off('closed','اقفل الموقع','محدش هيقدر يستخدمه غيرك.')]],
 ];
 css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' || k === 'noplan' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
@@ -1503,16 +1513,58 @@ function countCard(text, label, total, key) {
     if (!cfg.novib) navigator.vibrate?.(left ? 30 : 200);
     if (!left) say(cfg.doneMsg || 'لقد اكتمل ✓');
   }, 'btn count');
-  const paint = () => { b.textContent = left ? ar(left) : '✓ لقد اكتمل'; b.disabled = !left; };
+  const paint = () => { b.textContent = left ? `${cfg.countText || '👆 اضغط هنا للعد'} · باقي ${ar(left)}` : '✓ لقد اكتمل'; b.disabled = !left; };
   paint(); card.append(b); return card;
 }
 const plainZikr = t => String(t).replace(/[^\u0621-\u064A]/g, '').replace(/[أإآ]/g, 'ا');
-css.textContent += `.count{font-size:1.5rem;margin-top:12px}.count:disabled{opacity:.5}.zikr{font-size:var(--zsize,inherit);text-align:var(--zalign,start)}body #lib:not(:has(>.link)):not(:has(.card)){grid-template-columns:var(--libcols,1fr 1fr)}`;
+css.textContent += `.count{font-size:1.1rem;margin-top:12px;width:100%;background:var(--cnt,#5a5a60);color:#fff}.count:disabled{opacity:.5}.zikr{font-size:var(--zsize,inherit);text-align:var(--zalign,start)}body #lib:not(:has(>.link)):not(:has(.card)){grid-template-columns:var(--libcols,1fr 1fr)}`;
 const apply3 = applyCfg;
 applyCfg = function () {
   apply3();
   const st = document.documentElement.style;
   for (const [k, v] of [['zikrSize','--zsize'],['zikrAlign','--zalign'],['libCols','--libcols']]) cfg[k] ? st.setProperty(v, cfg[k]) : st.removeProperty(v);
+};
+// ---------- زرار إتمام الأذكار يظهر بعد انتهاء العد ----------
+let zikrCheck = () => {};
+adhkarBtn = function (type) {
+  const day = today(), box = el('div'), note = el('p','خلّص كل العدادات عشان يظهر زرار الإتمام','muted');
+  const finished = () => data.adhkar?.[day]?.includes(type);
+  const b = btn(cfg.finishText || 'لقد أتممت القراءة (١٠ نقاط)', () => {
+    data.adhkar = {...data.adhkar, [day]:[...(data.adhkar?.[day] || []), type]};
+    zikrCheck(); save().catch(() => say('لم يحفظ، تأكد من الإنترنت.'));
+  }, 'btn');
+  zikrCheck = () => {
+    if (finished()) { b.disabled = true; b.textContent = '✓ تقبل الله'; }
+    const ready = finished() || cfg.freeDone || cfg.nocount || !$('lib').querySelector('.count:not(:disabled)');
+    b.hidden = !ready; note.hidden = !!ready;
+  };
+  box.append(note, b); b.hidden = true; setTimeout(() => zikrCheck()); return box;
+};
+$('lib').addEventListener('click', () => zikrCheck());
+// ---------- أسامي الزراير وتحكم متقدم ----------
+function rename(node, text) {
+  if (!node) return;
+  const t = [...node.childNodes].reverse().find(n => n.nodeType === 3 && n.textContent.trim()) || node;
+  t.orig ??= t.textContent;
+  if (t.textContent !== (text || t.orig)) t.textContent = text || t.orig;
+}
+function labels() {
+  for (const [id, k] of [['quranBtn','t_quran'],['contactBtn','t_contact'],['statsBtn','t_stats']]) rename($(id), cfg[k]);
+  rename(devBtn, cfg.t_dev);
+  document.querySelectorAll('nav button').forEach((b, i) => rename(b.querySelector('span') || b, cfg[`t_nav${i}`]));
+  const lib = $('lib');
+  if (!lib.querySelector(':scope > .link, .card')) lib.querySelectorAll(':scope > .btn').forEach((b, i) => rename(b, cfg[`t_lib${i}`]));
+}
+new MutationObserver(labels).observe($('lib'), {childList:true});
+css.textContent += `nav.glass{background:var(--navbg,var(--glass))}.app{max-width:var(--appw,560px)}body{line-height:var(--lh,1.8)}body .quran{font-size:var(--qsize,1.6rem)}body.bold{font-weight:700}body.gray{filter:grayscale(1)}body.square :is(.btn,.pill){border-radius:10px}`;
+const apply4 = applyCfg;
+applyCfg = function () {
+  apply4();
+  const st = document.documentElement.style;
+  for (const [k, v] of [['cnt','--cnt'],['navBg','--navbg'],['appWidth','--appw'],['lineH','--lh'],['quranSize','--qsize']]) cfg[k] ? st.setProperty(v, cfg[k]) : st.removeProperty(v);
+  for (const k of ['bold','gray','square']) document.body.classList.toggle(k, !!cfg[k]);
+  if (cfg.nograd) st.setProperty('--top', 'var(--bg)');
+  labels();
 };
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
