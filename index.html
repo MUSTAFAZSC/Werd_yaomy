@@ -923,9 +923,10 @@ async function loadReading() {
         if (a.surah.number !== surah) {
           surah = a.surah.number;
           parts.push(el('div', a.surah.name, 'surah'));
+          if (a.numberInSurah === 1 && splitBasmala(surah, a.text)[0]) parts.push(el('div', splitBasmala(surah, a.text)[0], 'basmala'));
           div = el('div', '', 'quran'); parts.push(div);
         }
-        div.append(a.text + ' ', el('span', `﴿${ar(a.numberInSurah)}﴾ `, 'num'));
+        div.append((a.numberInSurah === 1 ? splitBasmala(surah, a.text)[1] : a.text) + ' ', el('span', `﴿${ar(a.numberInSurah)}﴾ `, 'num'));
       }
     }
     if (p.hadith) {
@@ -1328,7 +1329,7 @@ show = function (v) {
 // لوحة المطور
 let cfg = {};
 // [المفتاح، الاسم، النوع، الشرح]
-const HIDE = {adOff:'', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
+const HIDE = {adOff:'', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
   noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
   noshare:'#shareBtn', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
 const off = (k, label, what) => [k, label, 'check', what];
@@ -1338,25 +1339,33 @@ const GROUPS = [
     off('adOff','خبّي الإعلان','الإعلان هيختفي من غير ما يتمسح.')]],
   ['💬 الرسائل والأسماء', [['title','عنوان الرئيسية','text','بيغير كلمة «الرئيسية» فوق.'], ['daily','رسالة اليوم','area','رسالة صغيرة تظهر للناس في الرئيسية.'],
     ['closedText','رسالة الصيانة','text','اللي الناس هتشوفه وقت القفل.']]],
-  ['🎨 الشكل', [['top','لون أعلى الصفحة',[['','العادي'],['#0b3d2e','أخضر'],['#3b0a45','بنفسجي'],['#4a0d14','أحمر غامق'],['#00404a','تركواز'],['#222228','رمادي']],'بيغير اللون اللي فوق عند الكل.'],
-    ['font','حجم الخط',[['','العادي'],['105%','أكبر شوية'],['115%','كبير'],['92%','أصغر']],'بيكبر أو يصغر كلام الموقع.'],
+  ['🎨 الشكل', [['font','حجم الخط',[['','العادي'],['105%','أكبر شوية'],['115%','كبير'],['92%','أصغر']],'بيكبر أو يصغر كلام الموقع.'],
     off('noglow','وقف لمعة الأسماء','الأسماء هتبقى عادية.'), off('nopod','خبّي المنصة','درجات أول ٣ هتختفي.'), off('noava','خبّي صور التصنيف','الأسماء بس اللي هتبان.')]],
   ['🙈 إظهار وإخفاء', [off('norank','خبّي التصنيف','زرار التصنيف هيختفي.'), off('nopray','خبّي الصلاة','مواقيت الصلاة هتختفي.'), off('nostats','خبّي الإنجاز','أرقام الإنجاز هتختفي.'),
     off('noweek','خبّي عداد الأيام','الأيام والتاريخ هيختفوا.'), off('noplans','خبّي الخطط','كروت الخطط في الرئيسية هتختفي.'), off('nohero','خبّي دايرة الختمة','الدايرة اللي فوق هتختفي.'),
     off('noquran','خبّي زرار القرآن','زرار القرآن اللي فوق هيختفي.'), off('nolib','خبّي المكتبة','تبويب المكتبة هيختفي من تحت.'), off('nosearch','خبّي البحث','تبويب البحث هيختفي من تحت.'),
     off('noshare','خبّي المشاركة','زرار المشاركة هيختفي.'), off('noinstall','خبّي التثبيت','زرار التثبيت هيختفي.'), off('nodock','خبّي شريط ورد اليوم','الشريط الصغير اللي تحت هيختفي.')]],
+  ['🌈 الألوان (اختار أي لون)', [['top','لون أعلى الصفحة','color','اللون اللي فوق هيتغير.','#001a80'],['bg','لون الخلفية','color','خلفية الموقع كله هتتغير.','#000000'],['card','لون المربعات','color','المربعات اللي فيها الكلام هتتغير.','#151517'],['txt','لون الكلام','color','الكتابة كلها هتتغير. خلي بالك تبقى باينة على الخلفية.','#f5f5f7'],['btnc','لون الزراير البيضا','color','زي زرار «تابع القراءة».','#ffffff'],['btnt','لون كلام الزراير','color','الكلام اللي جوه الزراير دي.','#000000']]],
+  ['👨‍💻 بروفايلك والتواصل', [['devName','اسمك','text','ده الاسم اللي هيبان في بروفايلك.'], ['address','عنوانك','text','هيبان تحت اسمك. سيبه فاضي لو مش عايز.'], ['bio','نبذة عنك','area','كلمتين عنك يظهروا في البروفايل.'],
+    ['wa','رقم الواتساب','text','زرار الواتساب هيكلم الرقم ده (بكود البلد: 2010...).'], off('nocontact','خبّي زرار التواصل','محدش هيشوف زرار «تواصل».')]],
+  ['✍️ الكلام والأحجام', [['welcome','رسالة الترحيب','text','تطلع للشخص أول ما يدخل.'], ['doneText','كلام زرار «قرأت الورد»','text','اكتب الكلام الجديد للزرار.'],
+    ['radius','شكل المربعات',[['','العادي'],['8px','حواف حادة'],['40px','مدورة قوي']],'بيغير تدويرة المربعات.'],
+    ['titleSize','حجم العنوان الكبير',[['','العادي'],['1.6rem','صغير'],['2.8rem','كبير']],'زي كلمة «الرئيسية».']]],
+  ['🔐 الدخول والحسابات', [off('nosignup','اقفل التسجيل الجديد','زرار «إنشاء حساب» هيختفي.'), off('nogoogle','خبّي دخول جوجل','مش هيظهر زرار جوجل.'), off('nophoto','امنع رفع الصور','خانة رفع الصورة هتختفي.'),
+    off('noemail','امنع تغيير الإيميل','قسم تغيير الإيميل هيختفي.'), off('notheme','خبّي زرار الليلي والنهاري','الزرار اللي فوق على الشمال هيختفي.'), off('nobtnstats','خبّي زرار إنجازي','الزرار هيختفي من فوق.'), off('nocity','خبّي اختيار المدينة','الناس مش هتغير المدينة.')]],
   ['⛔ الصيانة', [off('closed','اقفل الموقع','محدش هيقدر يستخدمه غيرك.')]],
 ];
 css.textContent += Object.entries(HIDE).filter(([,q]) => q).map(([k,q]) => `body.${k} :is(${q}){${k === 'noglow' ? 'animation:none' : k === 'nolib' || k === 'nosearch' ? 'visibility:hidden' : 'display:none!important'}}`).join('');
 const FIELDS = GROUPS.flatMap(g => g[1]), inputs = {}, form = el('div');
 for (const [name, fields] of GROUPS) {
   const d = el('details'); d.append(el('summary', name));
-  for (const [k, label, type, what] of fields) {
+  for (const [k, label, type, what, def] of fields) {
     const list = Array.isArray(type), i = el(list ? 'select' : type === 'area' ? 'textarea' : 'input'), l = el('label','', type === 'check' ? 'sw' : '');
     if (list) type.forEach(([v, t]) => i.append(new Option(t, v)));
     else if (type !== 'area') i.type = type === 'check' ? 'checkbox' : type;
     if (k === 'notice') i.id = 'devNew';
-    inputs[k] = i; l.append(el('span', label), i); d.append(l, el('small', what, 'hint'));
+    if (def) i.value = i.dataset.def = def;
+    inputs[k] = i; l.append(el('span', label), i); d.append(l, el('small', (type === 'check' ? '✅ لو علّمت هنا: ' : type === 'color' ? '🎨 دوس على اللون: ' : '👈 ') + what, 'hint'));
   }
   form.append(d);
 }
@@ -1393,20 +1402,88 @@ loadExtras = async function () {
   try { window.isDev = (await db.collection('admins').doc(user.uid).get()).exists; } catch {}
   try { cfg = (await db.collection('config').doc('app').get()).data() || {}; } catch {}
   $('devBox').hidden = !window.isDev; devBtn.hidden = !window.isDev || tab !== 'home'; image = cfg.image || '';
-  for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || '';
+  for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || inputs[k].dataset.def || '';
   applyCfg(); paintPhoto(); queueBoard();
   if (cfg.closed && !window.isDev) { const v = el('div', cfg.closedText || 'التطبيق تحت الصيانة، ارجع لنا قريب 🤍'); v.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px'; document.body.append(v); }
 };
 $('devSave').textContent = '💾 احفظ ونفّذ';
 $('devSave').onclick = async () => {
   const next = {image};
-  for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : inputs[k].value.trim();
+  for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : (inputs[k].value === inputs[k].dataset.def ? '' : inputs[k].value.trim());
   try { await db.collection('config').doc('app').set(next); cfg = next; applyCfg(); say('اتحفظ واتنفذ ✓'); } catch { say('لم يتم النشر، تأكد من الصلاحية.'); }
 };
 $('devList').textContent = 'امسح حد من التصنيف';
 $('devList').after(el('small','هيطلعلك الأسماء، دوس على أي اسم يتمسح من التصنيف.','hint'));
 $('devBox').querySelector('h2').textContent = 'افتح القسم اللي عايزه، غيّر، وبعدين دوس احفظ';
 $('devBox').append($('devSave'));
+// ---------- العنوان في المساحة الفاضية ----------
+const h1 = $('title'); row.append(h1);
+row.style.minHeight = '96px';
+h1.style.cssText = 'position:absolute;right:0;bottom:0;margin:0;font-size:var(--tsize,2.2rem);max-width:calc(100% - 64px);pointer-events:none';
+css.textContent += `.app{padding-top:8px}input[type=color]{padding:4px;border-radius:16px;height:54px}.bubble{position:fixed;inset:0;z-index:25;background:#000b;display:grid;place-items:center;padding:24px}.bubble>div{width:100%;max-width:340px;max-height:85vh;overflow:auto;text-align:center}.who .av,.pod .av,.who b,.pod b{cursor:pointer}`;
+// ---------- بروفايل المطور ----------
+async function devProfile(known) {
+  let r = known;
+  if (!r) try { r = (await db.collection('board').where('admin','==',true).limit(1).get()).docs[0]?.data(); } catch {}
+  r = {...r, admin:true};
+  const veil = el('div','','bubble'), card = el('div','','card'), pic = avatar(r);
+  veil.setAttribute('role','dialog'); veil.onclick = e => { if (e.target === veil) veil.remove(); };
+  pic.style.cssText = 'width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid #b8860b';
+  const wa = (text, msg) => { const a = el('a', text, 'btn'); a.href = `https://wa.me/${(cfg.wa || '201040544219').replace(/\D/g,'')}?text=${encodeURIComponent(msg)}`; a.target = '_blank'; a.rel = 'noopener'; a.style.cssText = 'background:#1f8f4e;color:#fff'; return a; };
+  card.append(pic, el('h2', cfg.devName || r.name || 'المطور', 'glow gold'), el('span','Admin','adm'),
+    ...(cfg.address ? [el('p', '📍 ' + cfg.address)] : []), el('p', cfg.bio || 'مطور تطبيق ورد يومي. لو عندك مشكلة أو اقتراح كلمني.', 'muted'),
+    wa('واتساب لحل المشاكل', 'السلام عليكم، عندي مشكلة في تطبيق ورد يومي: '), wa('ابعت اقتراح', 'السلام عليكم، عندي اقتراح لتطبيق ورد يومي: '), btn('إغلاق', () => veil.remove(), 'btn link'));
+  veil.append(card); document.body.append(veil);
+}
+$('rank').addEventListener('click', e => {
+  const box = e.target.closest('.who, .pod > div'), gold = box?.querySelector('.gold');
+  if (gold) devProfile({name:gold.textContent, photo:box.querySelector('img').src});
+});
+const contact = btn('تواصل', () => devProfile(), 'pill text'); contact.id = 'contactBtn'; contact.hidden = true;
+contact.style.cssText = 'position:absolute;top:0;right:0';
+row.append(contact);
+// ---------- إعدادات المستخدم الزيادة ----------
+const mail = el('input'), mailPw = el('input'); mail.type = 'email'; mail.placeholder = 'الإيميل الجديد'; mailPw.type = 'password'; mailPw.placeholder = 'كلمة السر الحالية';
+const mailNow = el('p','','muted');
+const mailGroup = group('✉️ تغيير الإيميل', mailNow, mail, mailPw, btn('👁 إظهار / إخفاء', () => mailPw.type = mailPw.type === 'password' ? 'text' : 'password', 'btn link'), btn('غيّر الإيميل', async () => {
+  if (!mail.value.includes('@')) return say('اكتب إيميل صحيح.');
+  try {
+    await user.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(user.email, mailPw.value));
+    await user.verifyBeforeUpdateEmail(mail.value.trim()); mailPw.value = '';
+    say('بعتنا رابط للإيميل الجديد. افتحه عشان التغيير يتم، وبعدها ادخل بالإيميل الجديد.');
+  } catch (e) { fail(e); }
+}, 'btn'));
+mailGroup.id = 'mailGroup';
+const toggle = (key, text) => { const l = el('label','','sw'), i = el('input'); i.type = 'checkbox'; i.checked = localStorage.getItem(key) === '1'; i.onchange = () => { localStorage.setItem(key, i.checked ? '1' : ''); prefs(); }; l.append(el('span', text), i); return l; };
+let lock = null;
+async function prefs() {
+  document.body.classList.toggle('calm', localStorage.getItem('calm') === '1');
+  try {
+    if (localStorage.getItem('awake') === '1' && (tab === 'read' || tab === 'quran')) lock = await navigator.wakeLock?.request('screen');
+    else { await lock?.release(); lock = null; }
+  } catch {}
+}
+css.textContent += '.calm *{animation:none!important;transition:none!important}';
+group('📖 القراءة والراحة', toggle('awake','خلي الشاشة منورة وأنا بقرأ'), toggle('calm','وقف الحركات واللمعان'));
+group('💾 بياناتي', btn('نزّل نسخة من بياناتي', () => { const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'})); a.download = 'werd-data.json'; a.click(); }));
+view.append(view.querySelector('details:nth-of-type(6)'));
+const show2 = show;
+show = function (v) {
+  show2(v); prefs();
+  contact.hidden = !data || v !== 'home';
+  if (v === 'settings' && data) { mailNow.textContent = phoneOf(user.email) || user.email; mailGroup.hidden = !usesPassword(); }
+};
+addEventListener('offline', () => say('مفيش نت، هتشتغل على النسخة المحفوظة.'));
+// ---------- إعدادات المطور الزيادة ----------
+const apply2 = applyCfg;
+applyCfg = function () {
+  apply2();
+  const st = document.documentElement.style;
+  for (const [k, v] of [['bg','--bg'],['card','--card'],['txt','--text'],['btnc','--btn'],['btnt','--btnt'],['titleSize','--tsize'],['radius','--rad']]) cfg[k] ? st.setProperty(v, cfg[k]) : st.removeProperty(v);
+  $('done').textContent = cfg.doneText || '✓ قرأت الورد';
+  if (cfg.welcome && data && !sessionStorage.getItem('hi')) { sessionStorage.setItem('hi','1'); say(cfg.welcome); }
+};
+css.textContent += '.card{border-radius:var(--rad,28px)}';
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();
