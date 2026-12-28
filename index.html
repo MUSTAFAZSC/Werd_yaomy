@@ -1259,7 +1259,7 @@ addEventListener('appinstalled', () => { localStorage.setItem('installed','1'); 
 paintInstall();
 const link = 'https://mustafazsc.github.io/Werd_yaomy/';
 const share = btn('🔗 شارك التطبيق', () => navigator.share ? navigator.share({title:'ورد يومي', text:'نزّل تطبيق ورد يومي من هنا', url:link}).catch(() => {}) : navigator.clipboard.writeText(link).then(() => say('تم نسخ الرابط.')));
-$('v-home').prepend(share); $('shareApp').hidden = true;
+share.id = 'shareBtn'; share.hidden = true; $('shareApp').hidden = true;
 // عين كلمة السر
 for (const id of ['password','delPass']) {
   const i = $(id), w = el('div','','pw');
@@ -1305,10 +1305,20 @@ group('🚪 الخروج ومسح الحساب', cards[2]);
 // صفحة المطور
 const dev = el('section','','view'); dev.id = 'v-dev'; dev.hidden = true; document.querySelector('.app').append(dev); dev.append($('devBox'));
 TITLES.dev = 'لوحة المطور';
-const devBtn = btn('🛠 لوحة المطور', () => go('dev'), 'btn'); devBtn.hidden = true; $('v-home').prepend(devBtn);
+const devBtn = btn('🛠 لوحة المطور', () => go('dev'), 'btn'); devBtn.hidden = true; devBtn.className = 'pill text'; devBtn.textContent = 'المطور';
+const row = $('rankBtn').parentElement, col = el('div');
+row.style.cssText = 'position:relative;display:flex;justify-content:flex-end;align-items:flex-start;margin-top:8px;min-height:48px';
+col.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+devBtn.style.cssText = 'position:absolute;top:0;left:50%;translate:-50% 0';
+ib.className = share.className = 'pill';
+const icon = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+ib.innerHTML = icon('M12 3v12M7 10l5 5 5-5M5 21h14'); ib.setAttribute('aria-label','ثبّت التطبيق');
+share.innerHTML = icon('M12 16V3M7 8l5-5 5 5M5 13v8h14v-8'); share.setAttribute('aria-label','شارك التطبيق');
+col.append($('rankBtn'), ib, share); row.append(devBtn, col);
 const oldShow = show;
 show = function (v) {
   oldShow(v);
+  share.hidden = v !== 'home'; devBtn.hidden = !window.isDev || v !== 'home';
   if (v === 'dev') $('mini').hidden = true;
   if (v === 'settings' && data) {
     $('profileForm').hidden = false;
@@ -1320,7 +1330,7 @@ let cfg = {};
 // [المفتاح، الاسم، النوع، الشرح]
 const HIDE = {adOff:'', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
   noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
-  noshare:'#v-home>.btn.soft', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
+  noshare:'#shareBtn', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
 const off = (k, label, what) => [k, label, 'check', what];
 const GROUPS = [
   ['📢 الإعلان', [['notice','كلام الإعلان','area','اللي تكتبه هنا هيظهر للكل في الرئيسية.'], ['video','لينك فيديو mp4','text','هيعرض الفيديو جوه الإعلان.'],
@@ -1382,7 +1392,7 @@ loadExtras = async function () {
   if (!user) return;
   try { window.isDev = (await db.collection('admins').doc(user.uid).get()).exists; } catch {}
   try { cfg = (await db.collection('config').doc('app').get()).data() || {}; } catch {}
-  $('devBox').hidden = devBtn.hidden = !window.isDev; image = cfg.image || '';
+  $('devBox').hidden = !window.isDev; devBtn.hidden = !window.isDev || tab !== 'home'; image = cfg.image || '';
   for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || '';
   applyCfg(); paintPhoto(); queueBoard();
   if (cfg.closed && !window.isDev) { const v = el('div', cfg.closedText || 'التطبيق تحت الصيانة، ارجع لنا قريب 🤍'); v.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px'; document.body.append(v); }
