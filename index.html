@@ -293,7 +293,7 @@ async function save() {
 // التصنيف: لا نكتب إلا بعد موافقة المستخدم وعند تغير النقاط، ومرة كل ١٥ ثانية بحد أقصى
 const BOARD_WAIT = 15000;
 let boardTimer = null, boardLast = 0;
-const boardEntry = () => data.showName ? {name:data.profile.first, pts:score().pts} : {};
+const boardEntry = () => data.showName ? {name:data.profile.first, pts:score().pts, ...(data.showPhoto && data.photo ? {photo:data.photo} : {}), ...(window.isDev ? {admin:true} : {})} : {};
 const boardSig = () => JSON.stringify(boardEntry());
 const boardDirty = () => !!(CLOUD && user && data?.profile?.first) && localStorage.getItem('board:' + user.uid) !== boardSig();
 function queueBoard() {
@@ -442,7 +442,7 @@ function hadithList(name, path, all) {
   const add = () => {
     for (const h of all.slice(shown, shown + 20)) {
       const card = el('div', h.text, 'card'), id = path + '#' + h.hadithnumber;
-      const b = btn('', () => { data.read = [...(data.read || []), id]; paint(); save().catch(() => say('لم يحفظ، تأكد من الإنترنت.')); });
+      const b = btn('', () => { data.read = [...(data.read || []), id]; logAdd('hadith', `${name} ${ar(h.hadithnumber)}`); paint(); save().catch(() => say('لم يحفظ، تأكد من الإنترنت.')); });
       const paint = () => { const done = data.read?.includes(id); b.textContent = done ? '✓ تمت القراءة' : 'قرأته (+٢)'; b.disabled = done; };
       paint(); card.append(b); box.append(card);
     }
@@ -953,6 +953,8 @@ $('done').onclick = async () => {
   const {pos, khatmas, hadith, lastDone} = data;
   data.history = [...(data.history || []), {pos, khatmas, hadith, lastDone, wirds:data.wirds || 0, wirdPts:data.wirdPts || 0,
     extraDay:data.extraDay || '', added:data.doneDates.includes(today()) ? '' : today()}].slice(-5);
+  for (let k = 0; k < p.n && data.pos + k <= MAX[p.unit]; k++) logAdd('wird', `${p.unit === 'page' ? 'صفحة' : 'ربع'} ${ar(data.pos + k)}`);
+  if (p.hadith) logAdd('hadith', `الأربعون النووية ${ar(data.hadith % 42 + 1)}`);
   data.pos += p.n;
   // النقط لورد اليوم ولورد إضافي واحد بس في اليوم
   const more = data.lastDone === today();
@@ -1172,6 +1174,168 @@ $('logout').onclick = async () => {
     if (navigator.onLine) await Promise.race([flushBoard().catch(() => {}), new Promise(ok => setTimeout(ok, 3000))]);
     auth.signOut();
   } else { localStorage.removeItem('werd:user'); enter(null); }
+};
+
+// ---------- الإضافات ----------
+const css = el('style');
+css.textContent = `
+.who{display:flex;align-items:center;gap:12px}.who .av{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none}
+.who b{display:block}.adm{display:block;width:fit-content;margin:auto;font:700 .75rem serif;letter-spacing:2px;color:#e9c46a;border:1px solid #b8860b;border-radius:20px;padding:0 10px}
+.glow{animation:glow 1.6s ease-in-out infinite alternate;color:var(--g)}
+@keyframes glow{from{text-shadow:0 0 2px var(--g)}to{text-shadow:0 0 var(--s,8px) var(--g),0 0 var(--s,8px) var(--g)}}
+.pod{display:flex;align-items:flex-end;gap:8px;margin-bottom:16px;text-align:center}.pod>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pod .av{width:64px;height:64px;border-radius:50%;object-fit:cover}.step{background:var(--card2);border-radius:16px 16px 0 0;font-size:2rem;border-top:3px solid #e9c46a}
+#lib:not(:has(>.link)):not(:has(.card)){display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#lib:not(:has(>.link)):not(:has(.card))>.btn{aspect-ratio:1;margin:0;border-radius:28px;font-size:1.35rem;background:var(--card);color:var(--text);border:1px solid #e9c46a55}
+#v-settings .card{padding:16px}#v-settings h2,#v-settings h3{font-size:1.25rem;margin:4px 0 8px;color:#c99a2e}
+#v-settings label{display:block;margin-bottom:10px}textarea{width:100%;border:0;border-radius:18px;padding:12px;background:var(--card2);color:var(--text);font:1rem Amiri,serif}
+.sw{display:flex!important;justify-content:space-between;align-items:center}.sw input,.week span{cursor:pointer}.sw input{width:24px;height:24px;min-height:0;margin:0;flex:none}
+.pw{position:relative}.pw button{all:unset;position:absolute;left:18px;top:50%;translate:0 -50%;cursor:pointer}
+.norank #rankBtn,.nopray #prayersHead,.nopray #prayersHead+.card,.nostats #statsHead,.nostats .stats{display:none!important}`;
+document.head.append(css);
+const person = c => 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#2b2b30"/><g fill="${c}"><circle cx="32" cy="24" r="12"/><path d="M10 64c0-30 44-30 44 0z"/></g></svg>`);
+const avatar = r => { const i = el('img','','av'); i.alt = ''; i.src = r.photo?.startsWith('data:image/') ? r.photo : person(r.admin ? '#b8860b' : '#8e8e93'); return i; };
+const nameEl = (r, i) => {
+  const b = el('b', String(r.name || '').split(' ')[0], 'glow');
+  b.style.setProperty('--g', r.admin ? '#e9b32a' : i < 3 ? '#ff3b30' : i < 10 ? '#ff9f43' : `hsl(${70 + (Math.floor(i/10)*97) % 260} 75% 60%)`);
+  b.style.setProperty('--s', r.admin || i < 3 ? '12px' : '5px');
+  const box = el('div'); box.append(b); if (r.admin) box.append(el('span','Admin','adm')); return box;
+};
+showRank = async function () {
+  const box = $('rank'); box.replaceChildren(el('p','جارٍ التحميل…'));
+  const me = score(), top = [el('h2', `نقاطك: ${ar(me.pts)}`)];
+  if (!data.showName) top.push(btn('أوافق على إظهار اسمي في التصنيف', async () => { data.showName = true; await save().catch(() => {}); showRank(); }));
+  try {
+    await flushBoard().catch(() => say('لم يتحدث التصنيف، راجع قواعد Firestore.'));
+    const rows = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs.map(d => ({id:d.id, ...d.data()}));
+    const pod = el('div','','pod');
+    for (const i of [2,0,1]) {
+      const c = el('div'), r = rows[i];
+      if (r) { const s = el('div', ar(i+1), 'step'); s.style.height = [120,85,60][i] + 'px'; c.append(avatar(r), nameEl(r,i), el('small', `${ar(r.pts)} نقطة`), s); }
+      pod.append(c);
+    }
+    box.replaceChildren(...top, pod, ...rows.slice(3).map((r, k) => {
+      const c = el('div','','card who'); if (r.id === user.uid) c.style.border = '2px solid #e9c46a';
+      c.append(el('b', ar(k+4)), avatar(r), nameEl(r,k+3), el('small', `${ar(r.pts)} نقطة`, 'muted')); return c;
+    }));
+  } catch { box.replaceChildren(el('p','تعذر تحميل التصنيف.','note')); }
+};
+// ملخص اليوم
+function logAdd(type, text) {
+  const d = today(), x = data.log?.[d] || {};
+  data.log = {...data.log, [d]:{...x, [type]:[...(x[type] || []), text]}};
+}
+function dayInfo(k) {
+  const veil = el('div'), card = el('div','','card'), l = data.log?.[k] || {};
+  veil.setAttribute('role','dialog');
+  veil.style.cssText = 'position:fixed;inset:0;z-index:20;background:#000c;display:grid;place-items:center;padding:24px';
+  card.style.cssText = 'width:100%;max-width:420px;max-height:80vh;overflow:auto';
+  const line = (t, a) => el('p', `${t}: ${a?.length ? a.join('، ') : 'لا يوجد'}`);
+  const pr = data.prayed?.[k] || [];
+  card.append(el('h2', new Date(k).toLocaleDateString('ar-EG', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'})),
+    line('📖 الورد', l.wird || (data.doneDates.includes(k) ? ['قرأت وردك'] : [])),
+    line(`🕌 الصلاة (${ar(pr.length)} من ٥)`, pr.map(p => PRAYERS[p])),
+    line('🤲 الأذكار', (data.adhkar?.[k] || []).map(t => t === 1 ? 'الصباح' : 'المساء')),
+    line('📜 الأحاديث', l.hadith), btn('إغلاق', () => veil.remove(), 'btn'));
+  veil.append(card); document.body.append(veil);
+}
+const pick = el('input'); pick.type = 'date'; pick.setAttribute('aria-label','اختر يوم');
+pick.onchange = () => { if (data && pick.value) dayInfo(pick.value); };
+$('week').after(el('small','دوس على أي يوم أو اختار تاريخ لتشوف ملخصه','muted'), pick);
+$('week').onclick = e => { const i = [...$('week').children].indexOf(e.target); if (i >= 0) dayInfo(dayKey(6 - i)); };
+pick.onfocus = () => pick.max = today();
+setInterval(tick, 5000);
+const oldUndo = $('undo').onclick;
+$('undo').onclick = () => {
+  const h = data.history?.at(-1), x = data.log?.[today()];
+  if (h && x) { x.wird = (x.wird || []).slice(0,-1); if (plan().hadith) x.hadith = (x.hadith || []).slice(0,-1); }
+  return oldUndo();
+};
+// التثبيت والمشاركة
+const ib = $('installBtn');
+const paintInstall = () => ib.hidden = !!installed || localStorage.getItem('installed') === '1';
+addEventListener('beforeinstallprompt', () => { localStorage.removeItem('installed'); paintInstall(); });
+addEventListener('appinstalled', () => { localStorage.setItem('installed','1'); paintInstall(); });
+paintInstall();
+const link = 'https://mustafazsc.github.io/Werd_yaomy/';
+const share = btn('🔗 شارك التطبيق', () => navigator.share ? navigator.share({title:'ورد يومي', text:'نزّل تطبيق ورد يومي من هنا', url:link}).catch(() => {}) : navigator.clipboard.writeText(link).then(() => say('تم نسخ الرابط.')));
+$('v-home').prepend(share); $('shareApp').hidden = true;
+// عين كلمة السر
+for (const id of ['password','delPass']) {
+  const i = $(id), w = el('div','','pw');
+  const eye = btn('👁', () => i.type = i.type === 'password' ? 'text' : 'password', ''); eye.setAttribute('aria-label','إظهار كلمة السر');
+  i.before(w); w.append(i, eye);
+  if (id === 'delPass') new MutationObserver(() => w.hidden = i.hidden).observe(i, {attributes:true, attributeFilter:['hidden']});
+}
+// الصورة
+const showPh = el('input'), showLb = el('label','','sw');
+showPh.type = 'checkbox'; showLb.append(el('span','إظهار صورتي في التصنيف للجميع'), showPh); $('photo').parentElement.after(showLb);
+showPh.onchange = () => { data.showPhoto = showPh.checked; save().catch(() => say('لم يحفظ.')); };
+paintPhoto = function () {
+  $('ava').hidden = false; $('photoDel').hidden = !data?.photo; showPh.checked = !!data?.showPhoto;
+  $('ava').src = data?.photo || person(window.isDev ? '#b8860b' : '#8e8e93');
+};
+$('photo').addEventListener('change', () => { data.showPhoto = showPh.checked = true; });
+// ترتيب الإعدادات
+const set = $('v-settings'), cards = set.querySelectorAll(':scope > .card');
+cards[0].prepend(el('h3','الشكل والصورة'));
+cards[1].before($('editAcc'), $('profileForm')); cards[1].prepend(el('h3','التذكير'));
+cards[2].prepend(el('h3','الحساب')); set.append($('devBox'));
+$('pShow').nextElementSibling.textContent = 'أوافق على ظهور اسمي ونقاطي في التصنيف لكل الزوار';
+// لوحة المطور
+let cfg = {};
+const FIELDS = [['title','اسم الموقع','text'],['notice','نص الإعلان / الكابشن','area'],['video','رابط فيديو مباشر (mp4)','text'],
+  ['muted','الفيديو مكتوم','check'],['url','رابط زر الإعلان (https)','text'],['urlText','اسم الزر','text'],['daily','رسالة اليوم','area'],
+  ['top','لون أعلى الصفحة','color'],['adOff','إخفاء الإعلان','check'],['norank','إخفاء التصنيف','check'],
+  ['nopray','إخفاء مواقيت الصلاة','check'],['nostats','إخفاء الإنجاز','check'],['closed','وضع الصيانة','check']];
+const inputs = {}, form = el('div');
+for (const [k, label, type] of FIELDS) {
+  const i = el(type === 'area' ? 'textarea' : 'input'), l = el('label','', type === 'check' ? 'sw' : '');
+  if (type !== 'area') i.type = type === 'check' ? 'checkbox' : type;
+  if (k === 'notice') i.id = 'devText';
+  inputs[k] = i; l.append(el('span', label), i); form.append(l);
+}
+const file = el('input'), fl = el('label','صورة الإعلان'); file.type = 'file'; file.accept = 'image/*'; fl.append(file);
+let image = '';
+file.onchange = async () => {
+  if (!file.files[0]) return;
+  try {
+    const m = await createImageBitmap(file.files[0]), c = el('canvas'), s = Math.min(1, 900 / Math.max(m.width, m.height));
+    c.width = m.width * s; c.height = m.height * s; c.getContext('2d').drawImage(m, 0, 0, c.width, c.height);
+    image = c.toDataURL('image/jpeg', .7); say('الصورة جاهزة، دوس حفظ.');
+  } catch { say('تعذر قراءة الصورة.'); }
+};
+$('devText').replaceWith(form); form.append(fl, btn('إزالة صورة الإعلان', () => { image = ''; file.value = ''; say('دوس حفظ للتأكيد.'); }, 'btn link'));
+function applyCfg() {
+  const n = $('notice'), c = cfg, parts = [];
+  if (!c.adOff) {
+    if (c.image?.startsWith('data:image/')) { const i = el('img'); i.src = c.image; i.alt = ''; i.style.width = '100%'; parts.push(i); }
+    if (c.video?.startsWith('https://')) { const v = el('video'); v.src = c.video; v.controls = v.playsInline = v.loop = true; v.muted = v.autoplay = !!c.muted; v.style.width = '100%'; parts.push(v); }
+    if (c.notice) parts.push(el('p', c.notice));
+    if (c.url?.startsWith('https://')) { const a = el('a', c.urlText || 'افتح', 'btn'); a.href = c.url; a.target = '_blank'; a.rel = 'noopener'; parts.push(a); }
+  }
+  if (c.daily) parts.push(el('p', '✨ ' + c.daily));
+  n.replaceChildren(...parts); n.hidden = !parts.length;
+  for (const k of ['norank','nopray','nostats']) document.body.classList.toggle(k, !!c[k]);
+  c.top ? document.documentElement.style.setProperty('--top', c.top) : document.documentElement.style.removeProperty('--top');
+  TITLES.home = c.title || 'الرئيسية';
+  if (tab === 'home') $('title').textContent = TITLES.home;
+}
+loadExtras = async function () {
+  $('devBox').hidden = true; window.isDev = false; cfg = {}; applyCfg();
+  if (!user) return;
+  try { window.isDev = (await db.collection('admins').doc(user.uid).get()).exists; } catch {}
+  try { cfg = (await db.collection('config').doc('app').get()).data() || {}; } catch {}
+  $('devBox').hidden = !window.isDev; image = cfg.image || '';
+  for (const [k,, t] of FIELDS) t === 'check' ? inputs[k].checked = !!cfg[k] : inputs[k].value = cfg[k] || (t === 'color' ? '#001a80' : '');
+  applyCfg(); paintPhoto(); queueBoard();
+  if (cfg.closed && !window.isDev) { const v = el('div', 'التطبيق تحت الصيانة، ارجع لنا قريب 🤍'); v.style.cssText = 'position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;text-align:center;padding:24px'; document.body.append(v); }
+};
+$('devSave').textContent = 'حفظ ونشر';
+$('devSave').onclick = async () => {
+  const next = {image};
+  for (const [k,, t] of FIELDS) next[k] = t === 'check' ? inputs[k].checked : inputs[k].value.trim();
+  try { await db.collection('config').doc('app').set(next); cfg = next; applyCfg(); say('تم النشر ✓'); } catch { say('لم يتم النشر، تأكد من الصلاحية.'); }
 };
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
