@@ -1646,5 +1646,23 @@ if (CLOUD) auth.onAuthStateChanged(enter);
 else { const u = localStorage.getItem('werd:user'); enter(u ? {uid:u} : null); }
 
 </script>
+<script>
+// رابط ?install: نافذة تثبيت مباشرة
+if (new URLSearchParams(location.search).has('install') && !matchMedia('(display-mode: standalone)').matches) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:80;background:linear-gradient(180deg,#001a80,#000 60%);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:18px;padding:24px;text-align:center';
+  const fb = /FBAN|FBAV|Instagram/.test(navigator.userAgent);
+  const add = (tag, text, fn) => { const e = document.createElement(tag); e.textContent = text; e.className = tag === 'button' ? 'btn' : ''; e.onclick = fn || null; box.append(e); };
+  add('h1', 'الورد اليومي');
+  add('p', fb ? 'عشان التثبيت يشتغل لازم تفتح الرابط في Chrome' : 'ثبّت التطبيق على موبايلك');
+  add('button', fb ? 'افتح في Chrome' : '📲 ثبّت الآن', () => {
+    if (fb) location.href = 'intent://' + location.host + location.pathname + '?install#Intent;scheme=https;package=com.android.chrome;end';
+    else if (installEvent) { box.remove(); $('installBtn').onclick(); }
+    else box.querySelector('p').textContent = 'من قايمة المتصفح ⋮ اختار «تثبيت التطبيق» أو «إضافة للشاشة الرئيسية»';
+  });
+  add('button', 'كمّل من المتصفح', () => box.remove());
+  document.body.append(box);
+}
+</script>
 </body>
 </html>
