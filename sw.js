@@ -1,4 +1,4 @@
-const CACHE = 'werd-v94';
+const CACHE = 'werd-v95';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
 const SHELL = ['./', 'config.js', 'pro.js', 'listen.js', 'ui.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'legal.html',
   'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap',

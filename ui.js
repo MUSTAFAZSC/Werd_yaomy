@@ -30,3 +30,33 @@ const sync = () => mode.textContent = document.documentElement.dataset.theme ===
 new MutationObserver(sync).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']}); sync();
 top_.hidden = true; top_.style.display = 'none';
 })();
+// الأزرار الزجاجية وشكل الإعدادات
+(() => {
+const ic = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+document.head.append(el('style', `
+:is(.btn,.pill,.ls,.pl .g,button.btn.link){background:linear-gradient(160deg,#ffffff26,#ffffff05 55%),var(--glass)!important;color:var(--text)!important;border:1px solid var(--edge)!important;box-shadow:inset 0 1px 1px #ffffff40,0 8px 20px #0005!important;backdrop-filter:blur(18px) saturate(180%);-webkit-backdrop-filter:blur(18px) saturate(180%);text-decoration:none}
+:is(.btn,.pill,.ls,.pl .g):active{transform:scale(.96)}
+#v-settings details{margin:0;border-radius:0;border-bottom:1px solid var(--edge)}#v-settings details.first{border-radius:24px 24px 0 0}#v-settings details.last{border-radius:0 0 24px 24px;border:0;margin-bottom:6px}#v-settings details.first.last{border-radius:24px}
+#v-settings summary{justify-content:flex-start;align-items:center;gap:14px;padding:18px 0}#v-settings summary:after{margin-inline-start:auto}
+#v-settings summary svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sec{color:var(--muted);margin:22px 8px 10px}.me{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;padding:18px;border:0;border-radius:26px;background:#fff;color:#111;font-family:inherit;text-align:right;cursor:pointer}.me small{display:block;color:#666}.me svg{width:44px;height:44px;fill:none;stroke:#111;stroke-width:1.6}`));
+const view = $('v-settings'), all = [...view.querySelectorAll(':scope > details')];
+const ICONS = [['حساب','M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c1-4 4-5 7-5s6 1 7 5'], ['كلمة السر','M6 11h12v9H6zM9 11V8a3 3 0 016 0v3'], ['الإيميل','M4 6h16v12H4zM4 7l8 6 8-6'],
+  ['المظهر','M12 3a9 9 0 100 18 9 9 0 000-18zM12 3v18'], ['التذكير','M6 16V11a6 6 0 0112 0v5l2 2H4zM10 21h4'], ['الخصوصية','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z'], ['الخروج','M10 4H5v16h5M14 8l4 4-4 4M18 12H9']];
+const used = new Set();
+for (const [title, keys] of [['الحساب', ['حساب','كلمة السر','الإيميل']], ['التطبيق', ['المظهر','التذكير']], ['الأمان والخصوصية', ['الخصوصية','الخروج']], ['المزيد', null]]) {
+  const found = keys ? keys.map(k => all.find(d => !used.has(d) && d.firstElementChild.textContent.includes(k))).filter(Boolean) : all.filter(d => !used.has(d));
+  if (!found.length) continue;
+  view.append(el('p', title, 'sec'), ...found);
+  found[0].classList.add('first'); found.at(-1).classList.add('last');
+  for (const d of found) {
+    used.add(d); const s = d.firstElementChild;
+    const text = s.textContent.replace(/^[^\u0600-\u06FF]+/, ''), path = ICONS.find(i => text.includes(i[0]))?.[1] || 'M5 12h14M12 5v14';
+    s.textContent = text; s.insertAdjacentHTML('afterbegin', ic(path));
+  }
+}
+const me = btn('', () => { const d = all[0]; if (d) { d.open = true; d.scrollIntoView({behavior:'smooth'}); } }, 'me'), who = el('span');
+who.append(el('b','حسابي'), el('small','عدّل اسمك وصورتك وبياناتك'));
+me.insertAdjacentHTML('afterbegin', ic(ICONS[0][1])); me.append(who);
+view.querySelector('.sec')?.before(me);
+})();
