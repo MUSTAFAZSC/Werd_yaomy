@@ -283,6 +283,7 @@ async function load() {
   return JSON.parse(localStorage.getItem('werd:' + user.uid) || 'null');
 }
 async function save() {
+  if (data) score();
   if (CLOUD) {
     const write = db.collection('users').doc(user.uid).set(data, {merge:true});
     queueBoard();
@@ -307,7 +308,7 @@ async function flushBoard() {
   const uid = user.uid, sig = boardSig();
   boardLast = Date.now();
   // من غير موافقة نفرغ السجل، فيختفي الاسم والنقاط من التصنيف
-  await db.collection('board').doc(uid).set(boardEntry());
+  await db.collection('board').doc(uid).set(await pro.stamp(boardEntry()));
   localStorage.setItem('board:' + uid, sig);
 }
 
@@ -547,10 +548,7 @@ async function openQuran(n, ayah, key) {
       if (a.numberInSurah === ayah) target = v;
       const mark = el('span', ` ﴿${ar(num)}﴾ `, 'num');
       v.style.cursor = mark.style.cursor = 'pointer';
-      v.onclick = mark.onclick = () => {
-        listen.hidden = false; listen.textContent = `▶ الآية ${ar(num)} - العفاسي`;
-        listen.onclick = () => { player.src = `https://cdn.islamic.network/quran/audio/128/ar.alafasy/${base + num}.mp3`; player.play().catch(() => say('تعذر تشغيل الصوت.')); };
-      };
+      v.onclick = mark.onclick = () => pro.ayah(listen, base, num, x.ayahs.length);
       page.append(v, mark);
     }
     box.replaceChildren(back, el('div', x.name, 'surah'), ...(basmala ? [el('div', basmala, 'basmala')] : []), page);
@@ -1114,7 +1112,7 @@ $('delBox').onsubmit = async e => {
       else await user.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());
       clearTimeout(boardTimer); boardTimer = null;
       // تفريغ السجل بدل حذفه، لأن قواعد Firestore تسمح بالكتابة ولا تسمح بالحذف
-      await db.collection('board').doc(user.uid).set({});
+      await db.collection('board').doc(user.uid).set(await pro.empty());
       localStorage.removeItem('board:' + user.uid); localStorage.removeItem('notified:' + user.uid);
       await db.collection('users').doc(user.uid).delete();
       await user.delete();
@@ -1209,16 +1207,16 @@ showRank = async function () {
   if (!data.showName) top.push(btn('أوافق على إظهار اسمي في التصنيف', async () => { data.showName = true; await save().catch(() => {}); showRank(); }));
   try {
     await flushBoard().catch(() => say('لم يتحدث التصنيف، راجع قواعد Firestore.'));
-    const rows = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs.map(d => ({id:d.id, ...d.data()})).filter(r => r.name && !cfg.banned?.includes(r.id)).slice(0, +cfg.rankSize || 200);
+    const rows = (await db.collection('board').orderBy('pts','desc').limit(200).get()).docs.map(d => ({id:d.id, ...d.data()})).filter(r => r.name && r.pts > 0 && !cfg.banned?.includes(r.id)).slice(0, +cfg.rankSize || 200);
     const pod = el('div','','pod');
     for (const i of [2,0,1]) {
       const c = el('div'), r = rows[i];
-      if (r) { const s = el('div', ar(i+1), 'step'); s.style.height = [120,85,60][i] + 'px'; c.append(avatar(r), nameEl(r,i), el('small', `${ar(r.pts)} نقطة`), s); }
+      if (r) { const s = el('div', ar(i+1), 'step'); s.style.height = [120,85,60][i] + 'px'; pro.tap(c, r); c.append(avatar(r), nameEl(r,i), el('small', `${ar(r.pts)} نقطة`), s); }
       pod.append(c);
     }
     box.replaceChildren(...top, pod, ...rows.slice(3).map((r, k) => {
       const c = el('div','','card who'); if (r.id === user.uid) c.style.border = '2px solid #4da3ff';
-      c.append(el('b', ar(k+4)), avatar(r), nameEl(r,k+3), el('small', `${ar(r.pts)} نقطة`, 'muted')); return c;
+      pro.tap(c, r); c.append(el('b', ar(k+4)), avatar(r), nameEl(r,k+3), el('small', `${ar(r.pts)} نقطة`, 'muted')); return c;
     }));
   } catch { box.replaceChildren(el('p','تعذر تحميل التصنيف.','note')); }
 };
@@ -1639,6 +1637,9 @@ loadExtras = async function () {
   if (user && cfg.popup && localStorage.getItem('popup') !== cfg.popup) { const v = veilBox(el('p', cfg.popup), btn('تمام', () => { localStorage.setItem('popup', cfg.popup); v.remove(); }, 'btn')); }
 };
 
+</script>
+<script src="pro.js"></script>
+<script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();
 $('demo').hidden = CLOUD;
