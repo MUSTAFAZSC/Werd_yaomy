@@ -1329,7 +1329,7 @@ show = function (v) {
 let cfg = {};
 // [المفتاح، الاسم، النوع، الشرح]
 const HIDE = {adOff:'', notitle:'#title', nocount:'.count', noam:'#lib:not(:has(>.link))>.btn:nth-child(1)', nopm:'#lib:not(:has(>.link))>.btn:nth-child(2)', nohad:'#lib:not(:has(>.link))>.btn:nth-child(3)', noprophet:'#lib:not(:has(>.link))>.btn:nth-child(4)', noindex:'#lib:not(:has(>.link))>.btn:nth-child(5)', noplan:'nav button:nth-of-type(5)', nodates:'#week~small,#week~input', nocontact:'#contactBtn', nosignup:'#signup', nogoogle:'#google', nophoto:'label:has(>#photo)', noemail:'#mailGroup', notheme:'#theme', nobtnstats:'#statsBtn', nocity:'#city', norank:'#rankBtn', nopray:'#prayersHead,#prayersHead+.card', nostats:'#statsHead,.stats', noweek:'#week,#week~small,#week~input',
-  noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'nav button:nth-of-type(4)',
+  noplans:'#rail,h2:has(+#rail)', nohero:'#v-home .hero', noquran:'#quranBtn', nolib:'nav button:nth-of-type(3)', nosearch:'#findBtn',
   noshare:'#shareBtn', noinstall:'#installBtn', nodock:'#mini', nopod:'.pod .step', noava:'.pod .av,.who .av', noglow:'.glow'};
 const off = (k, label, what) => [k, label, 'check', what];
 const GROUPS = [
@@ -1342,7 +1342,7 @@ const GROUPS = [
     off('noglow','وقف لمعة الأسماء','الأسماء هتبقى عادية.'), off('nopod','خبّي المنصة','درجات أول ٣ هتختفي.'), off('noava','خبّي صور التصنيف','الأسماء بس اللي هتبان.')]],
   ['🙈 إظهار وإخفاء', [off('norank','خبّي التصنيف','زرار التصنيف هيختفي.'), off('nopray','خبّي الصلاة','مواقيت الصلاة هتختفي.'), off('nostats','خبّي الإنجاز','أرقام الإنجاز هتختفي.'),
     off('noweek','خبّي عداد الأيام','الأيام والتاريخ هيختفوا.'), off('noplans','خبّي الخطط','كروت الخطط في الرئيسية هتختفي.'), off('nohero','خبّي دايرة الختمة','الدايرة اللي فوق هتختفي.'),
-    off('noquran','خبّي زرار القرآن','زرار القرآن اللي فوق هيختفي.'), off('nolib','خبّي المكتبة','تبويب المكتبة هيختفي من تحت.'), off('nosearch','خبّي البحث','تبويب البحث هيختفي من تحت.'),
+    off('noquran','خبّي زرار القرآن','زرار القرآن اللي فوق هيختفي.'), off('nolib','خبّي المكتبة','تبويب المكتبة هيختفي من تحت.'), off('nosearch','خبّي البحث','زرار البحث اللي فوق هيختفي.'),
     off('noshare','خبّي المشاركة','زرار المشاركة هيختفي.'), off('noinstall','خبّي التثبيت','زرار التثبيت هيختفي.'), off('nodock','خبّي شريط ورد اليوم','الشريط الصغير اللي تحت هيختفي.')]],
   ['🌈 الألوان (اختار أي لون)', [['top','لون أعلى الصفحة','color','اللون اللي فوق هيتغير.','#001a80'],['bg','لون الخلفية','color','خلفية الموقع كله هتتغير.','#000000'],['card','لون المربعات','color','المربعات اللي فيها الكلام هتتغير.','#151517'],['txt','لون الكلام','color','الكتابة كلها هتتغير. خلي بالك تبقى باينة على الخلفية.','#f5f5f7'],['btnc','لون الزراير البيضا','color','زي زرار «تابع القراءة».','#ffffff'],['btnt','لون كلام الزراير','color','الكلام اللي جوه الزراير دي.','#000000']]],
   ['👨‍💻 بروفايلك والتواصل', [['devName','اسمك','text','ده الاسم اللي هيبان في بروفايلك.'], ['address','عنوانك','text','هيبان تحت اسمك. سيبه فاضي لو مش عايز.'], ['bio','نبذة عنك','area','كلمتين عنك يظهروا في البروفايل.'],
@@ -1639,6 +1639,7 @@ loadExtras = async function () {
 
 </script>
 <script src="pro.js"></script>
+<script src="listen.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();

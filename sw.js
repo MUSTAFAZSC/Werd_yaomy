@@ -1,6 +1,6 @@
-const CACHE = 'werd-v92';
+const CACHE = 'werd-v93';
 const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-';
-const SHELL = ['./', 'config.js', 'pro.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'legal.html',
+const SHELL = ['./', 'config.js', 'pro.js', 'listen.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'legal.html',
   'https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&display=swap',
   ...['app', 'auth', 'firestore'].map(x => `${SDK}${x}-compat.js`)];
 const HOSTS = ['api.alquran.cloud', 'cdn.jsdelivr.net', 'api.aladhan.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
