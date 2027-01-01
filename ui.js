@@ -60,3 +60,30 @@ who.append(el('b','حسابي'), el('small','عدّل اسمك وصورتك وب
 me.insertAdjacentHTML('afterbegin', ic(ICONS[0][1])); me.append(who);
 view.querySelector('.sec')?.before(me);
 })();
+// القايمة الجانبية وزرار القرآن الكبير
+(() => {
+const ic = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+document.head.append(el('style', `
+.burger{display:flex;margin-bottom:10px}.burger .pill{width:52px;height:52px;padding:0}.burger svg,.drawer svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.shade{position:fixed;inset:0;z-index:40;background:#0006}.shade[hidden]{display:none}
+.drawer{position:absolute;top:12px;bottom:12px;right:10px;width:min(72vw,290px);overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:30px;background:rgba(60,62,72,.45);border:1px solid var(--edge);box-shadow:0 20px 50px #000a;backdrop-filter:blur(26px) saturate(180%);-webkit-backdrop-filter:blur(26px) saturate(180%)}
+.drawer>.pill{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:52px;flex:none;box-sizing:border-box;padding:0 16px;position:static}.drawer>[hidden]{display:none!important}.drawer #theme path:last-child{fill:currentColor}
+#quranBtn.big{display:flex;align-items:center;justify-content:center;gap:10px;width:72%;height:68px;margin:0 auto 12px;font-size:1.25rem}#quranBtn.big svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7}#quranBtn.big[hidden]{display:none}`));
+const bar = document.querySelector('.bar'), quran = $('quranBtn'), drawer = el('div','','drawer'), shade = el('div','','shade'), burger = el('div','','burger');
+shade.hidden = true; shade.onclick = e => { if (e.target === shade || e.target.closest('button')) shade.hidden = true; };
+const item = (label, icon, fn) => { const b = btn(label, fn, 'pill'); b.insertAdjacentHTML('afterbegin', ic(icon)); return b; };
+const open_ = () => { go('settings'); const d = $('v-settings').querySelector('details'); if (d) d.open = true; };
+const items = [...bar.children].filter(b => b !== quran);
+for (const b of items) b.style.cssText = '';
+drawer.append(item('معلومات وتعديل الحساب','M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c1-4 4-5 7-5s6 1 7 5', open_), ...items,
+  item('الإعدادات','M12 9a3 3 0 100 6 3 3 0 000-6zM12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2', () => go('settings')));
+shade.append(drawer); document.body.append(shade);
+burger.append(item('', 'M4 7h16M4 12h16M4 17h16', () => shade.hidden = false));
+quran.style.cssText = ''; quran.classList.add('big'); bar.replaceWith(burger, quran);
+const home = TABS[0][0], prev = show;
+show = function (v) {
+  prev(v); shade.hidden = true; burger.hidden = quran.hidden = v !== home;
+  // قسم الخطط اتشال من الرئيسية، وزراره لسه تحت
+  const rail = $('rail'); if (rail) { rail.hidden = true; rail.previousElementSibling.hidden = true; }
+};
+})();

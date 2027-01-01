@@ -37,13 +37,33 @@ const face = s => {
   img.alt = ''; img.src = `sheikhs/${s.img}.jpg`; img.onerror = () => f.innerHTML = icon('M12 12a4 4 0 100-8 4 4 0 000 8zM5 20c1-4 4-5 7-5s6 1 7 5');
   f.append(img); return f;
 };
+const favs = new Set(JSON.parse(localStorage.getItem('fav') || '[]'));
+const favBtn = (id, after, cls = 'g') => { const b = btn('', () => { favs.has(id) ? favs.delete(id) : favs.add(id); localStorage.setItem('fav', JSON.stringify([...favs])); paintFav(); after?.(); }, cls);
+  const paintFav = () => { b.textContent = favs.has(id) ? 'في المفضلة' : 'المفضلة'; b.classList.toggle('fav', favs.has(id)); }; paintFav(); return b; };
 const meta = (s, n) => { try { return JSON.parse(localStorage.getItem(`dl:${s.img}:${n}`)); } catch { return null; } };
 const finder = (hint, items) => { const i = el('input'); i.type = 'search'; i.placeholder = hint; i.oninput = () => items.forEach(b => b.hidden = !norm(b.textContent).includes(norm(i.value))); return i; };
-const surahRows = (s, all, list_, pick) => list_.map(x => { const b = btn('', () => pick(x.number), 'ls'); b.append(el('span', `${ar(x.number)}. ${x.name}`), el('small', meta(s, x.number) ? 'محمّلة' : '')); return b; });
-function home() {
-  const tiles = SHEIKHS.map(s => { const b = btn('', () => surahs(s), 'tile'); b.append(face(s), el('span', s.n)); return b; });
-  const g = el('div','','grid'); g.append(...tiles);
-  view.replaceChildren(finder('ابحث عن قارئ', tiles), g);
+const surahRows = (s, all, list_, pick) => list_.map(x => { const b = btn('', () => pick(x.number), favs.has(`q:${x.number}`) ? 'ls fav' : 'ls'); b.append(el('span', `${ar(x.number)}. ${x.name}`), el('small', meta(s, x.number) ? 'محمّلة' : '')); return b; });
+const PIN = ['القطامي','احمدعبدالرازق','عبدالرحمنمحمد','اسلامصبحي','الطاروطي'].map(t => t);
+let more;
+async function home() {
+  const draw = () => {
+    const all = [...SHEIKHS, ...(more || [])], tile = s => { const b = btn('', () => surahs(s), 'tile'); b.append(face(s), el('span', s.n)); return b; };
+    const grid = k => { const g = el('div','','grid'); g.append(...k); return g; };
+    const mine = all.filter(s => favs.has('r:' + s.img)).map(tile), rest = all.filter(s => !favs.has('r:' + s.img)).map(tile);
+    view.replaceChildren(finder('ابحث عن قارئ', [...mine, ...rest]), ...(mine.length ? [el('h2','المفضلة'), grid(mine), el('h2','كل القراء')] : []), grid(rest));
+    if (window.isDev) view.append(btn('نسخ أسماء صور القراء', () => navigator.clipboard.writeText(all.map(s => `${s.img}.jpg = ${s.n}`).join('\n')).then(() => say('تم النسخ ✓')), 'btn'));
+  };
+  draw();
+  if (more) return;
+  try {
+    list ||= (await getJSON(API + 'reciters?language=ar')).reciters;
+    const pinned = r => { const k = PIN.findIndex(t => norm(r.name).includes(norm(t))); return k < 0 ? PIN.length : k; };
+    more = list.filter(r => !SHEIKHS.some(s => norm(r.name).includes(norm(s.key))) && r.moshaf.length).sort((a, b) => pinned(a) - pinned(b)).map(r => {
+      const m = r.moshaf.find(x => x.name.includes('حفص')) || r.moshaf[0];
+      return {img:String(r.id), n:'الشيخ ' + r.name, key:r.name, server:m.server, has:m.surah_list.split(',').map(Number)};
+    });
+    draw();
+  } catch {}
 }
 const back = () => btn('رجوع للقراء', home, 'btn');
 // تحديد مصدر الصوت: توقيتات mp3quran أولاً، ثم آية آية، ثم السورة كاملة
@@ -68,7 +88,7 @@ async function surahs(s) {
     const all = await getQuran();
     if (navigator.onLine) await source(s);
     const rows = surahRows(s, all, available(s, all), n => open(s, all, n));
-    view.replaceChildren(back(), el('h2', s.n), finder('ابحث عن سورة', rows), ...rows,
+    view.replaceChildren(back(), el('h2', s.n), favBtn('r:' + s.img, null, 'btn'), finder('ابحث عن سورة', rows), ...rows,
       ...(rows.length ? [] : [el('p','مفيش سور محمّلة للقارئ ده.')]));
     scrollTo(0,0);
   } catch { view.replaceChildren(back(), el('p','تعذر تحميل التلاوة، اتأكد من النت.')); }
@@ -142,7 +162,7 @@ async function open(s, all, n) {
     stage, seek, line('time', now_, left),
     line('', ...(mode === 'full' ? [] : [glass('M7 6l7 6-7 6M15 6v12', 'الآية السابقة', () => go(cur - 1))]), toggle,
       ...(mode === 'full' ? [] : [glass('M17 6l-7 6 7 6M9 6v12', 'الآية التالية', () => go(cur + 1))])),
-    line('', rep, dl), sheet);
+    line('', rep, dl, favBtn(`q:${n}`)), sheet);
   document.body.append(pl);
   audio.onplay = () => toggle.innerHTML = icon('M8 5v14M16 5v14');
   audio.onpause = () => toggle.innerHTML = icon('M7 5l12 7-12 7z');
@@ -179,4 +199,63 @@ show = function (v) {
   close(); before(v); find_.hidden = $('quranBtn').hidden;
   if (v === 'listen') { $('mini').hidden = true; if (!view.childNodes.length) home(); }
 };
+
+// استمع إلى قصص الأنبياء (الشيخ نبيل العوضي - أرشيف الإنترنت)
+const STORY = 'prophets_stories_Nabel-ElAwadde';
+const sv = el('section','','view'); sv.id = 'v-stories'; sv.hidden = true; document.querySelector('.app').append(sv); TITLES.stories = 'قصص الأنبياء صوت';
+const title = f => f.replace(/\.mp3$/i, '').replace(/^قصة\s*/, '');
+async function stories() {
+  sv.replaceChildren(el('p','جارٍ التحميل…'));
+  try {
+    let files = JSON.parse(localStorage.getItem('stories') || 'null');
+    if (!files) {
+      files = (await getJSON('https://archive.org/metadata/' + STORY)).files.map(f => f.name).filter(f => /\.mp3$/i.test(f));
+      if (!files.length) throw 0;
+      localStorage.setItem('stories', JSON.stringify(files));
+    }
+    const tiles = files.map(f => { const b = btn(title(f), () => story(f), favs.has('s:' + f) ? 'sq fav' : 'sq'); return b; });
+    const g = el('div','','grid sqs'); g.append(...tiles);
+    sv.replaceChildren(finder('ابحث عن قصة', tiles), g);
+  } catch { sv.replaceChildren(el('p','تعذر تحميل القصص، اتأكد من النت.')); }
+}
+async function story(f) {
+  close(); const mine = token, url = `https://archive.org/download/${STORY}/${encodeURIComponent(f)}`;
+  let src = url;
+  try { const hit = await (await caches.open('offline-audio')).match(url); if (hit) src = URL.createObjectURL(await hit.blob()); } catch {}
+  if (mine !== token) return;
+  const seek = el('input'), now_ = el('span'), left = el('span'), stage = el('div','','stage'), line = (c, ...k) => { const r = el('div','','row ' + c); r.append(...k); return r; };
+  seek.type = 'range'; seek.max = 1000; seek.value = 0; seek.oninput = () => { if (audio.duration) audio.currentTime = seek.value / 1000 * audio.duration; };
+  stage.append(el('p', title(f)));
+  const toggle = glass('M7 5l12 7-12 7z', 'تشغيل أو إيقاف', () => audio.paused ? audio.play() : audio.pause(), 'big');
+  const dl = btn(src === url ? 'تنزيل القصة' : 'محمّلة على موبايلك', async () => {
+    dl.disabled = true; dl.textContent = 'جارٍ التنزيل…';
+    try { const r = await fetch(url); if (!r.ok) throw 0; await (await caches.open('offline-audio')).put(url, r); dl.textContent = 'محمّلة على موبايلك'; }
+    catch { dl.textContent = 'تنزيل القصة'; say('تعذر التنزيل.'); dl.disabled = false; }
+  }, 'g');
+  pl = el('div','','pl');
+  pl.append(line('head', el('div','الشيخ نبيل العوضي','who'), glass('M6 9l6 6 6-6', 'إغلاق', close)), stage, seek, line('time', now_, left),
+    line('', glass('M11 7l-6 5 6 5M19 7l-6 5 6 5', 'رجوع 15 ثانية', () => audio.currentTime -= 15), toggle, glass('M13 7l6 5-6 5M5 7l6 5-6 5', 'تقديم 15 ثانية', () => audio.currentTime += 15)),
+    line('', dl, favBtn('s:' + f)));
+  document.body.append(pl);
+  audio.onplay = () => toggle.innerHTML = icon('M8 5v14M16 5v14'); audio.onpause = () => toggle.innerHTML = icon('M7 5l12 7-12 7z');
+  audio.onerror = () => say('تعذر تشغيل القصة.');
+  timer = setInterval(() => { now_.textContent = clock(audio.currentTime); left.textContent = clock(audio.duration); if (audio.duration) seek.value = audio.currentTime / audio.duration * 1000; }, 300);
+  audio.src = src; audio.play().catch(() => {});
+}
+const inner = show;
+show = function (v) { inner(v); if (v === 'stories') { $('mini').hidden = true; stories(); } };
+// فولدر جنب قصص الأنبياء في المكتبة
+const addFolder = () => {
+  const lib = $('v-lib'); if (!lib || $('storyFolder')) return;
+  const old = [...lib.querySelectorAll('button, a, [role=button]')].find(e => e.textContent.includes('قصص الأنبياء'));
+  const b = btn('استمع إلى قصص الأنبياء', () => go('stories'), old ? old.className : 'btn'); b.id = 'storyFolder';
+  old ? old.after(b) : lib.prepend(b);
+};
+new MutationObserver(addFolder).observe($('v-lib'), {childList:true, subtree:true}); addFolder();
+document.head.append(el('style', `
+.fav{color:#c2a14d!important;border-color:#c2a14d88!important}
+.sqs .sq{all:unset;box-sizing:border-box;aspect-ratio:1;display:grid;place-items:center;text-align:center;padding:8px;border-radius:20px;background:var(--card2);border:1px solid var(--edge);color:var(--text);font-size:.85rem;cursor:pointer}.sqs>[hidden]{display:none}
+.pl{background:linear-gradient(#41444dee,#17181df5)!important;overflow:hidden}.pl>:not(.sheet){position:relative}
+.pl:before,.pl:after{content:"";position:absolute;inset:-30%;pointer-events:none;filter:blur(30px);background:radial-gradient(30% 12% at 30% 40%,#cfd3da24,transparent 70%),radial-gradient(35% 14% at 70% 60%,#aeb3bd1f,transparent 70%),radial-gradient(25% 10% at 55% 25%,#ffffff14,transparent 70%);animation:smoke 18s ease-in-out infinite alternate}
+.pl:after{animation-duration:27s;animation-direction:alternate-reverse}@keyframes smoke{from{transform:translate(-12%,3%)}to{transform:translate(12%,-5%) scale(1.15)}}`));
 })();
