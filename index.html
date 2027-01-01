@@ -1082,7 +1082,7 @@ $('profileForm').onsubmit = async e => {
 };
 // التأكيد إجباري لحسابات البريد الجديدة. الحسابات الأقدم من هذا التاريخ وحسابات الهاتف مستثناة
 const VERIFY_SINCE = Date.parse('2026-12-27T00:00:00Z');
-const mustVerify = u => CLOUD && !u.emailVerified && !phoneOf(u.email) && Date.parse(u.metadata.creationTime) >= VERIFY_SINCE;
+const mustVerify = u => CLOUD && !u.isAnonymous && !u.emailVerified && !phoneOf(u.email) && Date.parse(u.metadata.creationTime) >= VERIFY_SINCE;
 async function checkVerified(quiet) {
   const u = user;
   try {
@@ -1641,6 +1641,7 @@ loadExtras = async function () {
 <script src="pro.js"></script>
 <script src="listen.js"></script>
 <script src="ui.js"></script>
+<script src="more.js"></script>
 <script>
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
 loadPrayers();

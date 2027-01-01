@@ -239,7 +239,13 @@ async function story(f) {
   document.body.append(pl);
   audio.onplay = () => toggle.innerHTML = icon('M8 5v14M16 5v14'); audio.onpause = () => toggle.innerHTML = icon('M7 5l12 7-12 7z');
   audio.onerror = () => say('تعذر تشغيل القصة.');
-  timer = setInterval(() => { now_.textContent = clock(audio.currentTime); left.textContent = clock(audio.duration); if (audio.duration) seek.value = audio.currentTime / audio.duration * 1000; }, 300);
+  // كلام الشيخ: يظهر لو فيه ملف stories/<اسم الملف>.vtt
+  let cues = [];
+  const sec = t => t.trim().replace(',', '.').split(':').reduce((s, v) => s * 60 + +v, 0);
+  fetch(`stories/${encodeURIComponent(f.replace(/\.mp3$/i, ''))}.vtt`).then(r => r.ok ? r.text() : '').then(t => {
+    cues = t.replace(/\r/g, '').split('\n\n').flatMap(block => { const l = block.split('\n'), i = l.findIndex(x => x.includes('-->')); if (i < 0) return []; const [a, b] = l[i].split('-->'); return [{a:sec(a), b:sec(b.trim().split(' ')[0]), text:l.slice(i + 1).join(' ')}]; });
+  }).catch(() => {});
+  timer = setInterval(() => { const c = cues.find(c => audio.currentTime >= c.a && audio.currentTime < c.b); if (c && stage.firstChild.textContent !== c.text) stage.firstChild.textContent = c.text; now_.textContent = clock(audio.currentTime); left.textContent = clock(audio.duration); if (audio.duration) seek.value = audio.currentTime / audio.duration * 1000; }, 300);
   audio.src = src; audio.play().catch(() => {});
 }
 const inner = show;
